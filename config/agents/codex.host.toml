@@ -6,5 +6,13 @@ url = "http://127.0.0.1:11002/mcp"
 [mcp_servers.rust_analyzer]
 url = "http://127.0.0.1:11003/mcp"
 
+[mcp_servers.codegraph]
+url = "http://127.0.0.1:11004/mcp"
+enabled = false
+
+[mcp_servers.gortex]
+url = "http://127.0.0.1:11005/mcp"
+enabled = false
+
 [mcp_servers.openviking]
 url = "http://127.0.0.1:1933/mcp"

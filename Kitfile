@@ -33,6 +33,9 @@ code:
   - path: ./config
     description: Inference-router and coding-agent configuration supplied by INDIGO.
     license: MIT
+  - path: ./THIRD_PARTY_NOTICES.md
+    description: License notices for bundled code intelligence tools.
+    license: MIT
   - path: ./rootfs
     description: s6 service definitions and container filesystem additions.
     license: MIT

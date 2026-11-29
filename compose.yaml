@@ -44,6 +44,14 @@ services:
       MCP_RUST_ANALYZER_URL: http://127.0.0.1:11003/mcp
       MCP_RUST_ANALYZER_PORT: "11003"
       RUST_ANALYZER_WORKSPACE: "${RUST_ANALYZER_WORKSPACE:-/home/nonroot/dev}"
+      INDIGO_ENABLE_CODEGRAPH: "${INDIGO_ENABLE_CODEGRAPH:-0}"
+      MCP_CODEGRAPH_URL: http://127.0.0.1:11004/mcp
+      MCP_CODEGRAPH_PORT: "11004"
+      CODEGRAPH_WORKSPACE: "${CODEGRAPH_WORKSPACE:-/home/nonroot/dev}"
+      INDIGO_ENABLE_GORTEX: "${INDIGO_ENABLE_GORTEX:-0}"
+      MCP_GORTEX_URL: http://127.0.0.1:11005/mcp
+      MCP_GORTEX_PORT: "11005"
+      GORTEX_WORKSPACE: "${GORTEX_WORKSPACE:-/home/nonroot/dev}"
       OPENVIKING_URL: http://127.0.0.1:1933
       OPENVIKING_CONFIG_FILE: /home/nonroot/.openviking/ov.conf
       OPENVIKING_SERVER_HOST: 127.0.0.1
@@ -65,6 +73,8 @@ services:
       - "${INDIGO_PUBLISH_HOST:?}:${PINOKIO_PROXY_PUBLISHED_PORT:?}:8080"
       - "${INDIGO_PUBLISH_HOST:?}:${MCP_FILESYSTEM_PUBLISHED_PORT:?}:11002"
       - "${INDIGO_PUBLISH_HOST:?}:${MCP_RUST_ANALYZER_PUBLISHED_PORT:?}:11003"
+      - "${INDIGO_PUBLISH_HOST:?}:${MCP_CODEGRAPH_PUBLISHED_PORT:?}:11004"
+      - "${INDIGO_PUBLISH_HOST:?}:${MCP_GORTEX_PUBLISHED_PORT:?}:11005"
     volumes:
       - type: bind
         source: "${INDIGO_WORKSPACE_PATH:-./.indigo/workspace}"
@@ -80,6 +90,7 @@ services:
       - codex:/home/nonroot/.codex
       - openviking:/home/nonroot/.openviking
       - pinokio:/home/nonroot/.pinokio
+      - gortex:/home/nonroot/.gortex
       - cargo-cache:/home/nonroot/.cargo
     networks: [indigo]
 
@@ -92,4 +103,5 @@ volumes:
   codex:
   openviking:
   pinokio:
+  gortex:
   cargo-cache:

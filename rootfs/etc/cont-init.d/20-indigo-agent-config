@@ -18,6 +18,8 @@ json_boolean() {
 filesystem_enabled="$(json_boolean "${INDIGO_ENABLE_FILESYSTEM:-0}")"
 rust_analyzer_enabled="$(json_boolean "${INDIGO_ENABLE_RUST_ANALYZER:-0}")"
 openviking_enabled="$(json_boolean "${INDIGO_ENABLE_OPENVIKING:-0}")"
+codegraph_enabled="$(json_boolean "${INDIGO_ENABLE_CODEGRAPH:-0}")"
+gortex_enabled="$(json_boolean "${INDIGO_ENABLE_GORTEX:-0}")"
 
 if [[ "${router_mode}" == llama ]]; then
 	if [[ ! "${model}" =~ ^[A-Za-z0-9._-]+$ ]]; then
@@ -64,6 +66,8 @@ render_default() {
 		-e "s|__INDIGO_ENABLE_FILESYSTEM__|${filesystem_enabled}|g" \
 		-e "s|__INDIGO_ENABLE_RUST_ANALYZER__|${rust_analyzer_enabled}|g" \
 		-e "s|__INDIGO_ENABLE_OPENVIKING__|${openviking_enabled}|g" \
+		-e "s|__INDIGO_ENABLE_CODEGRAPH__|${codegraph_enabled}|g" \
+		-e "s|__INDIGO_ENABLE_GORTEX__|${gortex_enabled}|g" \
 		"${source}" >"${temporary}"; then
 		rm -f -- "${temporary}"
 		return 1
@@ -106,5 +110,5 @@ fi
 
 if [[ "${INDIGO_SEED_AGENT_CONFIG:-true}" == "true" ]]; then
 	render_default "${opencode_source}" "${HOME}/.config/opencode/opencode.json" 0644
-	install_default "${defaults_dir}/codex.toml" "${HOME}/.codex/config.toml" 0600
+	render_default "${defaults_dir}/codex.toml" "${HOME}/.codex/config.toml" 0600
 fi

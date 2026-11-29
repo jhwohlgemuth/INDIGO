@@ -16,7 +16,7 @@ Response: circle radius 0.1in fill white thickness 0
 circle radius 0.05in fill 0x5B4BC4 thickness 0 at Response
 HostConfig: box "shell setup +" "ACORN sync" wid 1.1in ht 0.52in rad 0.08in fill 0xF3E8FF thickness 0 at Clients+(0,0.85in)
 arrow from HostConfig.s to Clients.n thick color 0x5B4BC4
-MCP: box "Filesystem + Rust" "Analyzer MCP" wid 1.25in ht 0.52in rad 0.08in fill 0xF5F3FF thickness 0 at Clients+(0,-0.85in)
+MCP: box "Workspace MCPs" "Filesystem + Rust + Graphs" wid 1.65in ht 0.52in rad 0.08in fill 0xF5F3FF thickness 0 at Clients+(0,-0.85in)
 arrow from MCP.n to Clients.s thick color 0x5B4BC4
 Viking: box "OpenViking" ":1933" wid 1.0in ht 0.52in rad 0.08in fill 0xEDE9FE thickness 0 at Router+(0,-0.85in)
 arrow from Router.s to Viking.n thick color 0x5B4BC4
@@ -34,16 +34,18 @@ defaults:
 
 - A direct `docker run` enables inference and the base notebook services. The
   optional Indigo services remain dormant and are omitted from health checks.
-- `docker compose up` enables all Indigo services and publishes their ports on
-  host loopback. Workspace, model, and router-configuration directories are
-  host-visible under `.indigo/` unless their paths are overridden.
+- `docker compose up` enables the full-stack services and publishes their ports
+  on host loopback. CodeGraph and Gortex remain opt-in. Workspace, model, and
+  router-configuration directories are host-visible under `.indigo/` unless
+  their paths are overridden.
 - `compose.isolated.yaml` replaces those three bind mounts with Docker-managed
   volumes. `compose.cpu.yaml` removes the NVIDIA GPU reservation. The overrides
   are composable.
 
 The default modes use the same image. `INDIGO_ENABLE_INFERENCE`,
 `INDIGO_ENABLE_FILESYSTEM`, `INDIGO_ENABLE_RUST_ANALYZER`,
-`INDIGO_ENABLE_OPENVIKING`, and `INDIGO_ENABLE_PINOKIO` control the optional
+`INDIGO_ENABLE_CODEGRAPH`, `INDIGO_ENABLE_GORTEX`, `INDIGO_ENABLE_OPENVIKING`,
+and `INDIGO_ENABLE_PINOKIO` control the optional
 service processes and their health obligations.
 
 The opt-in Apple Silicon mode uses a CUDA-free ARM64 image and a native host `mlx-lm` process.
@@ -54,7 +56,7 @@ OpenCode still uses the container router on port 10732, with `mlx/default_model`
 
 - `indigo` owns the workstation, local inference, agent defaults, shared
   workspace/model volumes, and the s6-supervised OpenViking, Pinokio,
-  Filesystem MCP, and Rust Analyzer MCP services.
+  Filesystem MCP, Rust Analyzer MCP, CodeGraph MCP, and Gortex MCP services.
 - `/etc/services.d/openviking` runs the pinned Python package and owns its
   configuration, context data, REST API, Studio, and MCP endpoint.
 - `/etc/services.d/pinokio` runs the official headless backend at a pinned
@@ -62,7 +64,11 @@ OpenCode still uses the container router on port 10732, with `mlx/default_model`
   including apps that bind only to loopback.
 - MCP services use Streamable HTTP. Filesystem runs through a pinned
   Supergateway runtime, while Rust Analyzer uses the same gateway with a pinned
-  MCP bridge and toolchain against the shared workspace. Formal verification
+  MCP bridge and toolchain against the shared workspace. CodeGraph and Gortex
+  use pinned upstream releases behind the same gateway; CodeGraph keeps its
+  per-project index in the workspace, while Gortex's shared daemon state lives
+  in the persistent `.gortex` home directory. Both are disabled by default and
+  do not index the workspace during image build. Formal verification
   (Lean) is provided by the standalone `mcp-lean` service in `jhwohlgemuth/gold`
   (`--profile formal`).
 

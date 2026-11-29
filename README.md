@@ -56,7 +56,7 @@ model-serving evidence by itself.
 
 ## Services
 
-| Service | Purpose | Default host access[^ports] |
+| Service | Purpose | Host endpoint[^ports] |
 | --- | --- | --- |
 | [llama-swap](https://github.com/mostlygeek/llama-swap) | Local OpenAI-compatible models | `http://127.0.0.1:10732/v1` |
 | code-server | Browser IDE | `https://127.0.0.1:1337` |
@@ -65,6 +65,8 @@ model-serving evidence by itself.
 | Pinokio proxy | Stable ingress for dynamic web apps | `http://127.0.0.1:42080` |
 | Filesystem MCP | Workspace-scoped file operations | `http://127.0.0.1:11002/mcp` |
 | Rust Analyzer MCP | Rust diagnostics and navigation | `http://127.0.0.1:11003/mcp` |
+| CodeGraph MCP | Per-project code structure and call-flow queries | `http://127.0.0.1:11004/mcp` (opt-in) |
+| Gortex MCP | Multi-repository code graph and impact analysis | `http://127.0.0.1:11005/mcp` (opt-in) |
 
 ## Deployment choices
 
@@ -73,7 +75,7 @@ model-serving evidence by itself.
 | Full Compose | `make up` | Starts the full stack with host-visible workspace, model, and router paths |
 | CPU launch | `make up-cpu` | Removes the GPU reservation; the current image still contains CUDA dependencies |
 | Docker-managed storage | `make up-isolated` | Replaces the workspace, model, and router bind mounts with named volumes |
-| Minimal | `docker compose -f compose.yaml -f compose.minimal.yaml up -d` | Disables Pinokio, OpenViking, Filesystem MCP, and Rust Analyzer MCP |
+| Minimal | `docker compose -f compose.yaml -f compose.minimal.yaml up -d` | Disables optional workspace and context services |
 | Apple Silicon MLX | `make up-mlx` | Runs `mlx-lm` on macOS and the ARM64 INDIGO router in Docker Desktop |
 
 The published image can also run without this repository:
@@ -89,8 +91,8 @@ docker run -dit --name indigo --hostname indigo --gpus all \
   ghcr.io/jhwohlgemuth/indigo:0.1.4
 ```
 
-This lean direct-image mode leaves Pinokio, OpenViking, Filesystem MCP, and Rust
-Analyzer MCP off. On a CPU-only host, omit `--gpus all`; this changes only the
+This lean direct-image mode leaves Pinokio, OpenViking, and all MCP services
+off. On a CPU-only host, omit `--gpus all`; this changes only the
 runtime GPU request.
 
 ## Configuration and persistent state
@@ -123,10 +125,19 @@ credential-safe snapshot, verification, restore, and rollback procedure.
 ### Optional MCP defaults
 
 Full Compose enables Filesystem MCP, Rust Analyzer MCP, and OpenViking in the
-first-run OpenCode configuration. Minimal and lean direct-image modes disable
+first-run OpenCode configuration. CodeGraph and Gortex are installed but
+disabled until selected with `INDIGO_ENABLE_CODEGRAPH=1` and/or
+`INDIGO_ENABLE_GORTEX=1` in `.env` (also used by `make run`); this avoids loading two overlapping code
+graph tools into every agent session. Minimal and lean direct-image modes disable
 their entries because those services are off. The generated OpenCode file is
 user-owned after first start, so switching modes does not rewrite its MCP flags;
 update the persisted file manually or start with a fresh test-owned volume.
+
+The pinned Gortex release has a published high-severity issue: repo-local
+`.gortex.yaml` transforms can execute commands when a repository is indexed.
+Keep Gortex disabled for untrusted repositories until upstream publishes a
+patched release; review repository Gortex configuration before indexing it.
+Details: [GHSA-ccjq-25j8-m4ph](https://github.com/zzet/gortex/security/advisories/GHSA-ccjq-25j8-m4ph).
 
 OpenViking remains container-local in its default unauthenticated development
 mode. Publishing its host port does not make it reachable; external access

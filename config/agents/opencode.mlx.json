@@ -26,6 +26,16 @@
       "url": "http://127.0.0.1:11003/mcp",
       "enabled": __INDIGO_ENABLE_RUST_ANALYZER__
     },
+    "codegraph": {
+      "type": "remote",
+      "url": "http://127.0.0.1:11004/mcp",
+      "enabled": __INDIGO_ENABLE_CODEGRAPH__
+    },
+    "gortex": {
+      "type": "remote",
+      "url": "http://127.0.0.1:11005/mcp",
+      "enabled": __INDIGO_ENABLE_GORTEX__
+    },
     "openviking": {
       "type": "remote",
       "url": "http://127.0.0.1:1933/mcp",

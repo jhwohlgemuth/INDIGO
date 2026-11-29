@@ -28,6 +28,8 @@ docker run --detach \
     --env INDIGO_ENABLE_INFERENCE=1 \
     --env INDIGO_ENABLE_FILESYSTEM=1 \
     --env INDIGO_ENABLE_RUST_ANALYZER=1 \
+    --env INDIGO_ENABLE_CODEGRAPH=1 \
+    --env INDIGO_ENABLE_GORTEX=1 \
     --env INDIGO_ENABLE_OPENVIKING=0 \
     --env INDIGO_ENABLE_PINOKIO=0 \
     "${image}" sleep infinity > /dev/null
@@ -54,7 +56,9 @@ docker exec "${container}" /bin/bash -c '
     test -r /home/nonroot/.config/llama-swap/config.yaml &&
     test -r /home/nonroot/.config/opencode/opencode.json &&
     command -v llama-swap &&
-    command -v llama-server
+    command -v llama-server &&
+    command -v codegraph &&
+    command -v gortex
 ' > /dev/null
 
 mcp_request() {
@@ -99,7 +103,7 @@ if result_field == "tools" and not result[result_field]:
 
 initialize_payload='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"indigo-runtime-smoke","version":"1"}}}'
 tools_payload='{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
-for endpoint in filesystem:11002 rust-analyzer:11003; do
+for endpoint in filesystem:11002 rust-analyzer:11003 codegraph:11004 gortex:11005; do
     service="${endpoint%%:*}"
     port="${endpoint##*:}"
     echo "checking ${service} MCP initialization and tools/list"

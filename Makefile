@@ -150,8 +150,9 @@ start:
 		"$(IMAGE_REF)"
 
 # Run the published image without Compose or this repository, publishing the
-# ports and mounting the volumes declared in .env. Optional Indigo services are
-# enabled so the published ports have listeners. --interactive and --tty are
+# ports and mounting the volumes declared in .env. Established optional Indigo
+# services are enabled; CodeGraph and Gortex remain opt-in through .env.
+# --interactive and --tty are
 # required: the image's default command is an interactive zsh, which exits at
 # once without a TTY and turns the container into a restart loop.
 run:
@@ -166,6 +167,8 @@ run:
 		--shm-size "$(INDIGO_SHM_SIZE)" \
 		--env INDIGO_ENABLE_FILESYSTEM=1 \
 		--env INDIGO_ENABLE_RUST_ANALYZER=1 \
+		--env INDIGO_ENABLE_CODEGRAPH="$(or $(INDIGO_ENABLE_CODEGRAPH),0)" \
+		--env INDIGO_ENABLE_GORTEX="$(or $(INDIGO_ENABLE_GORTEX),0)" \
 		--env INDIGO_ENABLE_OPENVIKING=1 \
 		--env INDIGO_ENABLE_PINOKIO=1 \
 		--env PINOKIO_DOMAIN="$(PINOKIO_DOMAIN)" \
@@ -179,11 +182,14 @@ run:
 		--publish "$(INDIGO_PUBLISH_HOST):$(PINOKIO_PROXY_PUBLISHED_PORT):8080" \
 		--publish "$(INDIGO_PUBLISH_HOST):$(MCP_FILESYSTEM_PUBLISHED_PORT):11002" \
 		--publish "$(INDIGO_PUBLISH_HOST):$(MCP_RUST_ANALYZER_PUBLISHED_PORT):11003" \
+		--publish "$(INDIGO_PUBLISH_HOST):$(MCP_CODEGRAPH_PUBLISHED_PORT):11004" \
+		--publish "$(INDIGO_PUBLISH_HOST):$(MCP_GORTEX_PUBLISHED_PORT):11005" \
 		--volume "$(CONTAINER)-workspace:$(INDIGO_HOME)/dev" \
 		--volume "$(CONTAINER)-models:$(INDIGO_HOME)/.models" \
 		--volume "$(CONTAINER)-llama-swap-config:$(INDIGO_HOME)/.config/llama-swap" \
 		--volume "$(CONTAINER)-openviking:$(INDIGO_HOME)/.openviking" \
 		--volume "$(CONTAINER)-pinokio:$(INDIGO_HOME)/.pinokio" \
+		--volume "$(CONTAINER)-gortex:$(INDIGO_HOME)/.gortex" \
 		--volume "$(CONTAINER)-opencode-config:$(INDIGO_HOME)/.config/opencode" \
 		--volume "$(CONTAINER)-opencode-data:$(INDIGO_HOME)/.local/share/opencode" \
 		--volume "$(CONTAINER)-codex:$(INDIGO_HOME)/.codex" \
@@ -211,7 +217,7 @@ build:
 
 image-smoke:
 	@docker run --rm --entrypoint /bin/bash "$(IMAGE_REF)" \
-		-lc 'test -x /healthcheck && test -x /home/linuxbrew/.linuxbrew/bin/llama-swap && command -v llama-server && test -r /etc/indigo/defaults/llama-swap.yaml'
+		-lc 'test -x /healthcheck && test -x /home/linuxbrew/.linuxbrew/bin/llama-swap && command -v llama-server && command -v codegraph && command -v gortex && codegraph version && gortex version && test -r /etc/indigo/defaults/llama-swap.yaml && test -r /usr/share/doc/indigo/THIRD_PARTY_NOTICES.md'
 
 runtime-smoke:
 	@./scripts/runtime-smoke.sh "$(IMAGE_REF)"

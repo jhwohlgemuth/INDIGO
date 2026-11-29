@@ -4,7 +4,7 @@ This procedure applies to the fully persistent `make run` mode. It snapshots a
 stopped instance and restores it under a different container name so the source
 volumes are never overwritten.
 
-Back up these seven instance-named volumes:
+Back up these eight instance-named volumes:
 
 | Volume suffix | Container path | Contents |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ Back up these seven instance-named volumes:
 | `codex` | `/home/nonroot/.codex` | Codex configuration and credentials |
 | `openviking` | `/home/nonroot/.openviking` | OpenViking state |
 | `pinokio` | `/home/nonroot/.pinokio` | Pinokio state |
+| `gortex` | `/home/nonroot/.gortex` | Gortex configuration and shared graph state |
 
 The `<instance>-models` and `<instance>-cargo-cache` volumes are excluded by
 default because models can be downloaded again and Cargo data is a cache. Copy
@@ -35,7 +36,7 @@ arrays remain available.
 ```shell
 SOURCE=indigo
 BACKUP_DIR=/absolute/path/to/secure/backups/indigo-YYYYMMDDTHHMMSSZ
-STATE_VOLUMES=(workspace llama-swap-config opencode-config opencode-data codex openviking pinokio)
+STATE_VOLUMES=(workspace llama-swap-config opencode-config opencode-data codex openviking pinokio gortex)
 BACKUP_HELPER="${SOURCE}-backup-helper"
 
 umask 077
@@ -161,7 +162,7 @@ instance for real work. Keep the source volumes until that check is complete.
 ## Roll back a failed restore
 
 Stop before cleanup and verify that `TARGET` is the new disposable name, never
-the source. Remove only the target container and its nine target volumes:
+the source. Remove only the target container and its ten target volumes:
 
 ```shell
 docker rm -f -- "${BACKUP_HELPER}" "${RESTORE_HELPER}" "${TARGET}" 2>/dev/null || true

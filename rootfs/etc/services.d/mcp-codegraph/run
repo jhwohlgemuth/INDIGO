@@ -1,0 +1,18 @@
+#!/usr/bin/with-contenv bash
+# shellcheck shell=bash
+set -euo pipefail
+
+if [[ ! "${INDIGO_ENABLE_CODEGRAPH:-0}" =~ ^(1|true|yes|on)$ ]]; then
+	echo "Indigo CodeGraph MCP is disabled"
+	exec sleep infinity
+fi
+
+workspace="${CODEGRAPH_WORKSPACE:-${HOME}/dev}"
+port="${MCP_CODEGRAPH_PORT:-11004}"
+install -d -m 0755 "${workspace}"
+
+exec /opt/mcp/node/bin/supergateway \
+	--stdio /etc/services.d/mcp-codegraph/child \
+	--outputTransport streamableHttp \
+	--port "${port}" \
+	--healthEndpoint /healthz

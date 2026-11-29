@@ -24,6 +24,7 @@ cat > "${fake_child}" << 'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\0' "$@" > "${CHILD_ARGV_LOG}"
+printf '%s' "$PWD" > "${CHILD_CWD_LOG}"
 EOF
 chmod 0755 "${fake_child}"
 
@@ -53,10 +54,25 @@ exercise_service() {
     local run_copy="${fixture}/${service}-run"
     local child_copy="${fixture}/${service}-child"
     local port
+    local -a expected_child_args=()
 
     case "${service}" in
-        mcp-filesystem) port=11002 ;;
-        mcp-rust-analyzer) port=11003 ;;
+        mcp-filesystem)
+            port=11002
+            expected_child_args=("${hostile_workspace}")
+            ;;
+        mcp-rust-analyzer)
+            port=11003
+            expected_child_args=("${hostile_workspace}")
+            ;;
+        mcp-codegraph)
+            port=11004
+            expected_child_args=(serve --mcp --no-telemetry)
+            ;;
+        mcp-gortex)
+            port=11005
+            expected_child_args=(mcp)
+            ;;
         *)
             echo "unknown service: ${service}" >&2
             return 1
@@ -72,8 +88,12 @@ exercise_service() {
     GATEWAY_ARGV_LOG="${gateway_log}" \
         INDIGO_ENABLE_FILESYSTEM=1 \
         INDIGO_ENABLE_RUST_ANALYZER=1 \
+        INDIGO_ENABLE_CODEGRAPH=1 \
+        INDIGO_ENABLE_GORTEX=1 \
         MCP_FILESYSTEM_PORT="${port}" \
         MCP_RUST_ANALYZER_PORT="${port}" \
+        MCP_CODEGRAPH_PORT="${port}" \
+        MCP_GORTEX_PORT="${port}" \
         env "${workspace_variable}=${hostile_workspace}" bash "${run_copy}"
     assert_nul_argv "${gateway_log}" \
         --stdio "${expected_child}" \
@@ -82,8 +102,10 @@ exercise_service() {
         --healthEndpoint /healthz
 
     CHILD_ARGV_LOG="${child_log}" \
+        CHILD_CWD_LOG="${fixture}/${service}.cwd" \
         env "${workspace_variable}=${hostile_workspace}" bash "${child_copy}"
-    assert_nul_argv "${child_log}" "${hostile_workspace}"
+    assert_nul_argv "${child_log}" "${expected_child_args[@]}"
+    [[ "$(< "${fixture}/${service}.cwd")" == "${hostile_workspace}" ]]
 
     [[ -d "${hostile_workspace}" ]]
     [[ ! -e "${marker}" ]]
@@ -93,5 +115,9 @@ exercise_service mcp-filesystem MCP_FILESYSTEM_WORKSPACE \
     /opt/mcp/node/bin/mcp-server-filesystem
 exercise_service mcp-rust-analyzer RUST_ANALYZER_WORKSPACE \
     /usr/local/bin/rust-analyzer-mcp
+exercise_service mcp-codegraph CODEGRAPH_WORKSPACE \
+    /usr/local/bin/codegraph
+exercise_service mcp-gortex GORTEX_WORKSPACE \
+    /usr/local/bin/gortex
 
 echo 'MCP workspace argument contract passed'

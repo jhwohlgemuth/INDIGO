@@ -122,8 +122,10 @@ new instance name or a disposable Compose project instead of deleting a normal
 user volume.
 
 Full Compose enables Filesystem MCP, Rust Analyzer MCP, and OpenViking on first
-seed. Minimal and lean direct-image modes disable those entries because the
-services are off. An enabled MCP entry cannot make a disabled service exist.
+seed. CodeGraph and Gortex start disabled; set their `INDIGO_ENABLE_*` flags in
+`.env` before the first seed to enable them. Minimal and lean direct-image modes
+disable those entries because the services are off. An enabled MCP entry cannot
+make a disabled service exist.
 
 ## OpenViking is waiting or unreachable
 
@@ -157,6 +159,29 @@ curl --fail http://127.0.0.1:11003/healthz
 Rust Analyzer starts against `/home/nonroot/dev` by default. Set
 `RUST_ANALYZER_WORKSPACE` to the directory containing the intended
 `Cargo.toml` when the project is below that root.
+
+## CodeGraph or Gortex MCP is unavailable
+
+Check the matching `INDIGO_ENABLE_CODEGRAPH` or `INDIGO_ENABLE_GORTEX` value in
+`.env`, then recreate the container so the supervisor and first-run agent
+configuration use that setting. Probe the Streamable HTTP health endpoints:
+
+```shell
+curl --fail http://127.0.0.1:11004/healthz
+curl --fail http://127.0.0.1:11005/healthz
+```
+
+CodeGraph requires a project index (`codegraph init`); its index lives in the
+project's `.codegraph` directory under the workspace. Gortex tracks
+repositories explicitly (`gortex track <path>`). Its shared state persists in
+the Compose `gortex` volume. Set `CODEGRAPH_WORKSPACE` or `GORTEX_WORKSPACE` if
+the intended repository is outside `/home/nonroot/dev`.
+
+The pinned Gortex version has a high-severity upstream issue involving commands
+configured in a repository's `.gortex.yaml` during indexing. Keep the service
+disabled for untrusted repositories and inspect that file before running
+`gortex track`; see [the advisory](https://github.com/zzet/gortex/security/advisories/GHSA-ccjq-25j8-m4ph)
+for affected versions and updates.
 
 ## Apple Silicon MLX issues
 

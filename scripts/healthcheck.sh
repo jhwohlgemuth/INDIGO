@@ -10,6 +10,8 @@ inference_port=10732
 inference_path="${INDIGO_HEALTH_PATH:-/health}"
 mcp_filesystem_port="${MCP_FILESYSTEM_PORT:-11002}"
 mcp_rust_analyzer_port="${MCP_RUST_ANALYZER_PORT:-11003}"
+mcp_codegraph_port="${MCP_CODEGRAPH_PORT:-11004}"
+mcp_gortex_port="${MCP_GORTEX_PORT:-11005}"
 openviking_config="${OPENVIKING_CONFIG_FILE:-${HOME}/.openviking/ov.conf}"
 openviking_port="${OPENVIKING_SERVER_PORT:-1933}"
 openviking_health_path="${OPENVIKING_HEALTH_PATH:-/health}"
@@ -56,6 +58,12 @@ if [[ "${INDIGO_ENABLE_FILESYSTEM:-0}" =~ ^(1|true|yes|on)$ ]]; then
 fi
 if [[ "${INDIGO_ENABLE_RUST_ANALYZER:-0}" =~ ^(1|true|yes|on)$ ]]; then
     queue_check "rust-analyzer-mcp" "http://${host}:${mcp_rust_analyzer_port}/healthz"
+fi
+if [[ "${INDIGO_ENABLE_CODEGRAPH:-0}" =~ ^(1|true|yes|on)$ ]]; then
+    queue_check "codegraph-mcp" "http://${host}:${mcp_codegraph_port}/healthz"
+fi
+if [[ "${INDIGO_ENABLE_GORTEX:-0}" =~ ^(1|true|yes|on)$ ]]; then
+    queue_check "gortex-mcp" "http://${host}:${mcp_gortex_port}/healthz"
 fi
 if [[ "${INDIGO_ENABLE_OPENVIKING:-0}" =~ ^(1|true|yes|on)$ ]]; then
     if [[ -s "${openviking_config}" ]]; then

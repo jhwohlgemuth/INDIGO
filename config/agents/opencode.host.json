@@ -11,6 +11,16 @@
       "url": "http://127.0.0.1:11003/mcp",
       "enabled": true
     },
+    "codegraph": {
+      "type": "remote",
+      "url": "http://127.0.0.1:11004/mcp",
+      "enabled": false
+    },
+    "gortex": {
+      "type": "remote",
+      "url": "http://127.0.0.1:11005/mcp",
+      "enabled": false
+    },
     "openviking": {
       "type": "remote",
       "url": "http://127.0.0.1:1933/mcp",

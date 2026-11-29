@@ -9,6 +9,9 @@ ARG CADDY_VERSION=2.9.1
 ARG CADDY_DIGEST=sha256:748016f285ed8c43a9ce6e3aed6d92d3009d90ca41157950880f40beaf3ff62b
 ARG MCP_NODE_VERSION=24
 ARG MCP_NODE_DIGEST=sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+ARG CODEGRAPH_VERSION=1.6.5
+ARG GORTEX_VERSION=0.64.11
+ARG GORTEX_CHECKSUMS_DIGEST=sha256:7c1eab89a40da84223f50a95ddfaea8e49e2e0b0e2a55b0d9c9bcaa6b001de55
 ARG RUST_VERSION=1.90
 ARG RUST_DIGEST=sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
 ARG LLAMA_CPP_COMMIT=8642541b255bfb5dc39cd351a178be09013a55d6
@@ -35,12 +38,34 @@ FROM caddy:${CADDY_VERSION}@${CADDY_DIGEST} AS pinokio-caddy
 FROM ghcr.io/coder/code-server:${CODE_SERVER_VERSION}@${CODE_SERVER_DIGEST} AS code-server
 
 FROM node:${MCP_NODE_VERSION}-bookworm-slim@${MCP_NODE_DIGEST} AS mcp-node
+ARG CODEGRAPH_VERSION
 ARG SUPERGATEWAY_VERSION=3.4.3
 ARG FILESYSTEM_MCP_VERSION=2026.7.10
 RUN npm install --global --omit=dev \
         "supergateway@${SUPERGATEWAY_VERSION}" \
         "@modelcontextprotocol/server-filesystem@${FILESYSTEM_MCP_VERSION}" \
+        "@colbymchenry/codegraph@${CODEGRAPH_VERSION}" \
     && npm cache clean --force
+
+FROM --platform=$BUILDPLATFORM node:${MCP_NODE_VERSION}-bookworm-slim@${MCP_NODE_DIGEST} AS gortex-download
+ARG TARGETARCH
+ARG GORTEX_VERSION
+ARG GORTEX_CHECKSUMS_DIGEST
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+RUN set -eu; \
+    asset="gortex_linux_${TARGETARCH}.tar.gz"; \
+    base="https://github.com/zzet/gortex/releases/download/v${GORTEX_VERSION}"; \
+    curl --fail --location --silent --show-error "${base}/checksums.txt" -o /tmp/checksums.txt; \
+    echo "${GORTEX_CHECKSUMS_DIGEST#sha256:}  /tmp/checksums.txt" | sha256sum --check --status; \
+    curl --fail --location --silent --show-error "${base}/${asset}" -o "/tmp/${asset}"; \
+    expected="$(awk -v asset="${asset}" '$2 == asset || $2 == "*" asset { print $1 }' /tmp/checksums.txt)"; \
+    test -n "${expected}"; \
+    echo "${expected}  /tmp/${asset}" | sha256sum --check --status; \
+    mkdir -p /out; \
+    tar -xzf "/tmp/${asset}" -C /out; \
+    chmod 0755 /out/gortex
 
 FROM rust:${RUST_VERSION}-bookworm@${RUST_DIGEST} AS rust-toolchain
 ARG RUST_ANALYZER_MCP_VERSION=0.4.0
@@ -73,7 +98,7 @@ ARG INDIGO_LLAMA_BUILD_JOBS=2
 #
 # %environment
 #
-EXPOSE 1933 8080  10732 11002 11003 42000
+EXPOSE 1933 8080 10732 11002 11003 11004 11005 42000
 
 ENV IMAGE=indigo
 ENV CC=gcc-14
@@ -95,6 +120,11 @@ ENV MCP_FILESYSTEM_PORT=11002
 ENV MCP_FILESYSTEM_WORKSPACE="${HOME}/dev"
 ENV MCP_RUST_ANALYZER_PORT=11003
 ENV RUST_ANALYZER_WORKSPACE="${HOME}/dev"
+ENV MCP_CODEGRAPH_PORT=11004
+ENV CODEGRAPH_WORKSPACE="${HOME}/dev"
+ENV MCP_GORTEX_PORT=11005
+ENV GORTEX_WORKSPACE="${HOME}/dev"
+ENV DO_NOT_TRACK=1
 ENV PINOKIO_HOME="${HOME}/.pinokio"
 ENV PINOKIO_DOMAIN=pinokio.localhost
 ENV PINOKIO_HTTPS_ACTIVE=1
@@ -103,6 +133,8 @@ ENV PINOKIO_SYSTEM_CADDY=1
 ENV INDIGO_ENABLE_INFERENCE=1
 ENV INDIGO_ENABLE_FILESYSTEM=0
 ENV INDIGO_ENABLE_RUST_ANALYZER=0
+ENV INDIGO_ENABLE_CODEGRAPH=0
+ENV INDIGO_ENABLE_GORTEX=0
 ENV INDIGO_ENABLE_OPENVIKING=0
 ENV INDIGO_ENABLE_PINOKIO=0
 ENV CARGO_HOME="${HOME}/.cargo"
@@ -132,6 +164,8 @@ COPY --from=pinokio-build --chown=${USER_NAME}:${USER_NAME} /app/node_modules /o
 COPY --from=pinokio-build /usr/local /opt/pinokio/node
 COPY --from=pinokio-caddy /usr/bin/caddy /usr/local/bin/caddy
 COPY --from=mcp-node /usr/local /opt/mcp/node
+COPY --from=gortex-download /out/gortex /usr/local/bin/gortex
+COPY --from=rust-toolchain /usr/share/common-licenses/Apache-2.0 /usr/share/doc/indigo/licenses/gortex-APACHE-2.0.txt
 COPY --from=rust-toolchain /usr/local/cargo /usr/local/cargo
 COPY --from=rust-toolchain /usr/local/rustup /usr/local/rustup
 #
@@ -144,7 +178,8 @@ RUN ln -s /usr/local/cargo/bin/cargo /usr/local/bin/cargo \
     && ln -s /usr/local/cargo/bin/rustc /usr/local/bin/rustc \
     && ln -s /usr/local/cargo/bin/rustfmt /usr/local/bin/rustfmt \
     && ln -s /usr/local/cargo/bin/rustup /usr/local/bin/rustup
-RUN install -d -m 0755 -o "${USER_NAME}" -g "${USER_NAME}" "${HOME}/.openviking" "${HOME}/.pinokio" \
+RUN ln -s /opt/mcp/node/bin/codegraph /usr/local/bin/codegraph
+RUN install -d -m 0755 -o "${USER_NAME}" -g "${USER_NAME}" "${HOME}/.openviking" "${HOME}/.pinokio" "${HOME}/.gortex" \
     "${CARGO_HOME}" \
     && install -d -m 0755 /etc/indigo/defaults \
     && chmod 0755 /etc/indigo
@@ -197,6 +232,7 @@ COPY --chmod=0644 ./config/llama-swap/mlx.yaml /etc/indigo/defaults/llama-swap-m
 COPY --chmod=0644 ./config/agents/opencode.json /etc/indigo/defaults/opencode.json
 COPY --chmod=0644 ./config/agents/opencode.mlx.json /etc/indigo/defaults/opencode-mlx.json
 COPY --chmod=0644 ./config/agents/codex.toml /etc/indigo/defaults/codex.toml
+COPY --chmod=0644 ./THIRD_PARTY_NOTICES.md /usr/share/doc/indigo/THIRD_PARTY_NOTICES.md
 COPY --chmod=0755 ./scripts/healthcheck.sh /healthcheck
 RUN find /etc/services.d /etc/cont-init.d -type f -exec sed -i 's/\r$//' {} + \
     && sed -i 's/\r$//' /healthcheck /opt/pinokio/bin/conda

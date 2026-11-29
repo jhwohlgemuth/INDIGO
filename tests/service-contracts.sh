@@ -40,12 +40,14 @@ export SLEEP_LOG="${fixture}/sleep.log"
 export SERVER_LOG="${fixture}/server.log"
 
 service_dir="${repository_root}/rootfs/etc/services.d"
-disabled_services=(inference-router mcp-filesystem mcp-rust-analyzer openviking pinokio)
-disabled_flags=(INDIGO_ENABLE_INFERENCE INDIGO_ENABLE_FILESYSTEM INDIGO_ENABLE_RUST_ANALYZER INDIGO_ENABLE_OPENVIKING INDIGO_ENABLE_PINOKIO)
+disabled_services=(inference-router mcp-filesystem mcp-rust-analyzer mcp-codegraph mcp-gortex openviking pinokio)
+disabled_flags=(INDIGO_ENABLE_INFERENCE INDIGO_ENABLE_FILESYSTEM INDIGO_ENABLE_RUST_ANALYZER INDIGO_ENABLE_CODEGRAPH INDIGO_ENABLE_GORTEX INDIGO_ENABLE_OPENVIKING INDIGO_ENABLE_PINOKIO)
 disabled_messages=(
     'Indigo inference is disabled'
     'Indigo Filesystem MCP is disabled'
     'Indigo Rust Analyzer MCP is disabled'
+    'Indigo CodeGraph MCP is disabled'
+    'Indigo Gortex MCP is disabled'
     'Indigo OpenViking is disabled'
     'Indigo Pinokio is disabled'
 )

@@ -23,7 +23,9 @@ assert_mcp_flags() {
     local filesystem="$2"
     local rust_analyzer="$3"
     local openviking="$4"
-    python3 - "${config}" "${filesystem}" "${rust_analyzer}" "${openviking}" << 'PY'
+    local codegraph="$5"
+    local gortex="$6"
+    python3 - "${config}" "${filesystem}" "${rust_analyzer}" "${openviking}" "${codegraph}" "${gortex}" << 'PY'
 import json
 import sys
 
@@ -34,31 +36,54 @@ actual = [
     config["mcp"]["filesystem"]["enabled"],
     config["mcp"]["rust-analyzer"]["enabled"],
     config["mcp"]["openviking"]["enabled"],
+    config["mcp"]["codegraph"]["enabled"],
+    config["mcp"]["gortex"]["enabled"],
 ]
 assert actual == expected, (actual, expected)
 PY
 }
 
+assert_codex_flags() {
+    python3 - "$1" "$2" "$3" << 'PY'
+import sys
+import tomllib
+
+with open(sys.argv[1], "rb") as stream:
+    config = tomllib.load(stream)
+servers = config["mcp_servers"]
+expected = [value == "true" for value in sys.argv[2:]]
+actual = [servers["codegraph"]["enabled"], servers["gortex"]["enabled"]]
+assert actual == expected, (actual, expected)
+PY
+}
+
 export HOME="${fixture}/direct-image"
-unset INDIGO_ENABLE_FILESYSTEM INDIGO_ENABLE_RUST_ANALYZER INDIGO_ENABLE_OPENVIKING
+unset INDIGO_ENABLE_FILESYSTEM INDIGO_ENABLE_RUST_ANALYZER INDIGO_ENABLE_OPENVIKING INDIGO_ENABLE_CODEGRAPH INDIGO_ENABLE_GORTEX
 bash "${seeder}"
-assert_mcp_flags "${HOME}/.config/opencode/opencode.json" false false false
+assert_mcp_flags "${HOME}/.config/opencode/opencode.json" false false false false false
+assert_codex_flags "${HOME}/.codex/config.toml" false false
 
 export HOME="${fixture}/full-stack"
 export INDIGO_ENABLE_FILESYSTEM=1
 export INDIGO_ENABLE_RUST_ANALYZER=true
 export INDIGO_ENABLE_OPENVIKING=yes
+export INDIGO_ENABLE_CODEGRAPH=1
+export INDIGO_ENABLE_GORTEX=true
 bash "${seeder}"
 agent="${HOME}/.config/opencode/opencode.json"
-assert_mcp_flags "${agent}" true true true
+assert_mcp_flags "${agent}" true true true true true
+assert_codex_flags "${HOME}/.codex/config.toml" true true
 
 export HOME="${fixture}/mlx"
 export INDIGO_ROUTER_MODE=mlx
 export INDIGO_ENABLE_FILESYSTEM=1
 export INDIGO_ENABLE_RUST_ANALYZER=0
 export INDIGO_ENABLE_OPENVIKING=on
+export INDIGO_ENABLE_CODEGRAPH=0
+export INDIGO_ENABLE_GORTEX=yes
 bash "${seeder}"
-assert_mcp_flags "${HOME}/.config/opencode/opencode.json" true false true
+assert_mcp_flags "${HOME}/.config/opencode/opencode.json" true false true false true
+assert_codex_flags "${HOME}/.codex/config.toml" false true
 unset INDIGO_ROUTER_MODE
 
 export HOME="${fixture}/full-stack"

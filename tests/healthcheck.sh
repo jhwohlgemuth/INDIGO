@@ -21,6 +21,8 @@ export OPENVIKING_CONFIG_FILE="${fixture}/ov.conf"
 export INDIGO_ENABLE_INFERENCE=0
 export INDIGO_ENABLE_FILESYSTEM=0
 export INDIGO_ENABLE_RUST_ANALYZER=0
+export INDIGO_ENABLE_CODEGRAPH=0
+export INDIGO_ENABLE_GORTEX=0
 export INDIGO_ENABLE_OPENVIKING=0
 export INDIGO_ENABLE_PINOKIO=0
 
@@ -35,6 +37,8 @@ expected=$'OK: code-server (https://localhost:1337)\nOK: verdaccio (https://loca
 export INDIGO_ENABLE_INFERENCE=1
 export INDIGO_ENABLE_FILESYSTEM=1
 export INDIGO_ENABLE_RUST_ANALYZER=1
+export INDIGO_ENABLE_CODEGRAPH=1
+export INDIGO_ENABLE_GORTEX=1
 export INDIGO_ENABLE_OPENVIKING=1
 export INDIGO_ENABLE_PINOKIO=1
 export TEST_CURL_DELAY=5
@@ -51,7 +55,7 @@ failures=()
 while IFS= read -r line; do
     failures+=("${line}")
 done < "${fixture}/err"
-expected_names=(code-server verdaccio jupyter marimo inference-router filesystem-mcp rust-analyzer-mcp pinokio pinokio-proxy)
+expected_names=(code-server verdaccio jupyter marimo inference-router filesystem-mcp rust-analyzer-mcp codegraph-mcp gortex-mcp pinokio pinokio-proxy)
 [[ "${#failures[@]}" -eq "${#expected_names[@]}" ]]
 for index in "${!expected_names[@]}"; do
     [[ "${failures[${index}]}" == "FAIL: ${expected_names[${index}]} ("* ]]
