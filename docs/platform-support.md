@@ -33,13 +33,52 @@ The table below separates the launch path each platform is *configured* to use f
 | Linux x86_64 without GPU | `make run GPU=0` or `compose.cpu.yaml` | GPU request removed; current image remains CUDA-based; no recorded model-serving result |
 | Linux ARM64, CPU validation on Dante | `docker build --target cpu` and `GPU=0`, or `compose.cpu-build.yaml` | CUDA-free target built; a container with no GPU device completed a routed request using the approved 20B GGUF fixture; full runtime smoke passed |
 | Linux ARM64 with NVIDIA GB10 on Dante | Default CUDA image with `--gpus all` | Native CUDA image built; llama.cpp detected `CUDA0`, a routed 20B completion returned `READY`, and `nvidia-smi` listed `llama-server` as a GPU compute process |
-| Windows x86_64 with WSL2 and NVIDIA | Compose or standalone GPU launch | Compose rendering checked in CI; no recorded runtime result |
-| Windows x86_64 with WSL2, CPU only | `compose.cpu.yaml` or `make run GPU=0` | Compose rendering checked in CI; no recorded runtime result |
+| Windows x86_64 with WSL2 and NVIDIA | Compose or standalone GPU launch | Default CUDA image built on Docker Desktop and passed full runtime smoke. Standalone and Compose launches returned routed `READY` with all 25 model layers offloaded to the RTX 4080 Laptop GPU |
+| Windows x86_64 with WSL2, CPU only | `compose.cpu.yaml` or `make run GPU=0` | Compose rendering checked in CI; user reported a successful CPU image build, image contents smoke, full runtime smoke (health, four MCP initialization and tools/list checks, shutdown), and a routed GGUF completion on 2026-11-29 |
 | macOS Intel, Docker Linux VM | CPU launch without `--gpus all` | No recorded runtime result |
 | macOS Apple Silicon, Docker Linux VM | `make up-mlx MLX_MODEL=...`, ARM64 CPU INDIGO image and native host MLX | Clean routed streaming, a structured tool-result round trip, default OpenCode selection, and full stop/restart preservation passed with the qualified Qwen3 checkpoint; the pinned code-server overlay and full container runtime smoke also passed on ARM64 |
 | Linux with AMD GPU | CPU launch only | No accelerated backend packaged |
 
 ## CPU-only launch
+
+On Windows, run the PowerShell smoke scripts against the image built for the
+selected target. They exercise the same image contents and disposable runtime
+checks as the Bash scripts used by Linux CI, including MCP initialization and
+`tools/list` for the four enabled MCP services:
+
+```powershell
+docker build --target cpu --tag indigo:windows-cpu .
+.\scripts\image-smoke.ps1 indigo:windows-cpu
+.\scripts\runtime-smoke.ps1 indigo:windows-cpu
+```
+
+These checks do not serve a model. Record a separate real GGUF response before
+claiming Windows inference acceptance. For the CUDA target, build the default
+image with another tag and pass that tag to the same scripts; GPU inference
+also requires a separate request and evidence of GPU use.
+
+After downloading the small Qwen fixture with `scripts/model-download.ps1`,
+run a routed CPU completion in a disposable container without a Docker GPU
+request. The PowerShell script verifies the model file hash, router health,
+and a nonempty assistant response:
+
+```powershell
+.\scripts\inference-smoke.ps1 indigo:windows-cpu
+```
+
+### Windows x86_64 CPU acceptance, 2026-11-29
+
+- The user built `indigo:windows-cpu` on Docker Desktop's WSL2 Linux engine.
+  `scripts/image-smoke.ps1` found `llama-server`, CodeGraph 1.6.5, and Gortex
+  0.64.11. `scripts/runtime-smoke.ps1` passed startup, health, MCP
+  initialization and `tools/list` for filesystem, rust-analyzer, CodeGraph,
+  and Gortex, followed by shutdown.
+- `scripts/inference-smoke.ps1 indigo:windows-cpu` completed a routed request
+  using `qwen2.5-0.5b-instruct-q4_k_m.gguf` (SHA-256
+  `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`).
+  The returned assistant text was `READY`. These results were reported from the
+  user's PowerShell session; the agent sandbox could not access Docker's
+  engine pipe directly.
 
 For a standalone image, `GPU=0` omits Docker's `--gpus all` flag from both
 `make start` and `make run`; the default remains `GPU=1`. Build and select the
@@ -110,10 +149,40 @@ Docker reported 10,824,558,349 uncompressed bytes for the ARM64 CPU image and
 CPU image is 7,370,780,017 bytes smaller. These are local Docker image sizes,
 not compressed registry transfer sizes.
 
-The native ARM64 CUDA build and GB10 serving test do not establish x86_64
-compatibility. An x86_64 build under Dante's QEMU emulation stopped in the
-shared Rust toolchain stage when `rustc` segfaulted, before the CUDA stage.
-A native x86_64 build of the new target remains unverified.
+An x86_64 build under Dante's QEMU emulation stopped in the shared Rust
+toolchain stage when `rustc` segfaulted, before the CUDA stage. The native
+x86_64 build and serving test on Windows WSL2 passed as recorded below.
+
+## Windows x86_64 CUDA acceptance, 2026-11-29
+
+- `docker build --tag indigo:windows-cuda .` built the default target on Docker
+  Desktop 4.66.1 (Engine 29.3.1, kernel
+  `6.6.87.2-microsoft-standard-WSL2`). Docker reported a `linux/amd64` image
+  with ID `sha256:4f601677a98dc9fdb717a29d54d1ccc34977f27d609b6be7ce0844b3d7d3d399`.
+  `scripts/image-smoke.ps1 indigo:windows-cuda` passed, and `nvcc --version`
+  reported CUDA 13.5 (V13.5.37).
+- In the CUDA image with `--gpus all`, `nvidia-smi` reported an NVIDIA GeForce
+  RTX 4080 Laptop GPU with driver `621.40`. `llama-server --list-devices`
+  identified the same GPU as `CUDA0`.
+- A disposable standalone container with `--gpus all` mounted
+  `qwen2.5-0.5b-instruct-q4_k_m.gguf` read-only. The fixture matched SHA-256
+  `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`.
+  The llama-swap request to `/v1/chat/completions` on port 10732 returned
+  `READY` with finish reason `stop`. With GPU offload requested through
+  `LLAMA_ARG_N_GPU_LAYERS=999` and verbose logs enabled for the test,
+  llama.cpp reported `offloaded 25/25 layers to GPU` and a 373.73 MiB model
+  buffer on `CUDA0`. The container was removed after the test.
+- `scripts/runtime-smoke.ps1 indigo:windows-cuda` passed service startup and
+  health checks, MCP initialization and `tools/list` for filesystem,
+  rust-analyzer, CodeGraph, and Gortex, and shutdown.
+- Docker Compose v5.1.0 launched the same local image using `compose.yaml`,
+  `compose.isolated.yaml`, and a temporary acceptance overlay. The service
+  became healthy and `nvidia-smi` detected the RTX 4080 Laptop GPU. A request
+  from Windows PowerShell through the published loopback port returned
+  `READY` with finish reason `stop` using the same verified GGUF. The service
+  logs again showed all 25 layers offloaded and a 373.73 MiB model buffer on
+  `CUDA0`. `docker compose down --volumes` removed the test container,
+  volumes, and network.
 
 ## Apple Silicon (MLX)
 

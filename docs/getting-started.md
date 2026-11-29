@@ -54,9 +54,21 @@ by Compose:
 ```shell
 acorn download model Qwen/Qwen2.5-0.5B-Instruct-GGUF \
   --quantization Q4_K_M \
-  --local-dir "$PWD/.indigo/models"
+  --output "$PWD/.indigo/models"
 find .indigo/models -type f -name '*.gguf'
 ```
+
+On Windows, run the equivalent PowerShell script from any directory:
+
+```powershell
+.\scripts\model-download.ps1
+```
+
+When outside the repository, use the full path to the script. It creates the
+repository's `.indigo/models` directory and prints each downloaded GGUF path.
+If ACORN cannot resolve the default Qwen fixture, the script downloads the
+specific Q4_K_M GGUF from the official Qwen repository and checks its size and
+GGUF header before using it.
 
 ACORN prints the selected file and its destination. Record the path relative to
 `.indigo/models`; the exact filename can vary with the selected repository and
