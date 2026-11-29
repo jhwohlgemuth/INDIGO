@@ -1,7 +1,9 @@
 # Platform evidence
 
-Indigo currently publishes one Linux image that installs a CUDA toolkit and builds a CUDA-capable `llama-server`.
-Disabling a runtime GPU reservation does not remove those image dependencies.
+Indigo's default Linux image target installs a CUDA toolkit and builds a
+CUDA-capable `llama-server`. The opt-in `cpu` target builds a separate image
+without installing the CUDA toolkit. Disabling a runtime GPU reservation on
+the default image does not remove its CUDA dependencies.
 The CI workflow builds a CPU validation image on an Ubuntu runner, checks Compose rendering on Windows, and includes a disposable startup smoke check. This checks startup without requiring a CUDA toolkit or GPU on the hosted runner; it does not validate the default CUDA image or serve a model.
 The Apple Silicon runs below verify the complete native MLX, container-router,
 and OpenCode path. A later image repair also restored full ARM64 container
@@ -29,6 +31,8 @@ The table below separates the launch path each platform is *configured* to use f
 | --- | --- | --- |
 | Linux x86_64 with NVIDIA | `make run` or `docker compose up` | Image build configured in CI; no recorded model-serving result |
 | Linux x86_64 without GPU | `make run GPU=0` or `compose.cpu.yaml` | GPU request removed; current image remains CUDA-based; no recorded model-serving result |
+| Linux ARM64, CPU validation on Dante | `docker build --target cpu` and `GPU=0`, or `compose.cpu-build.yaml` | CUDA-free target built; a container with no GPU device completed a routed request using the approved 20B GGUF fixture; full runtime smoke passed |
+| Linux ARM64 with NVIDIA GB10 on Dante | Default CUDA image with `--gpus all` | Native CUDA image built; llama.cpp detected `CUDA0`, a routed 20B completion returned `READY`, and `nvidia-smi` listed `llama-server` as a GPU compute process |
 | Windows x86_64 with WSL2 and NVIDIA | Compose or standalone GPU launch | Compose rendering checked in CI; no recorded runtime result |
 | Windows x86_64 with WSL2, CPU only | `compose.cpu.yaml` or `make run GPU=0` | Compose rendering checked in CI; no recorded runtime result |
 | macOS Intel, Docker Linux VM | CPU launch without `--gpus all` | No recorded runtime result |
@@ -37,10 +41,79 @@ The table below separates the launch path each platform is *configured* to use f
 
 ## CPU-only launch
 
-For a standalone image, `GPU=0` omits Docker's `--gpus all` flag from both `make start` and `make run`; the default remains `GPU=1`.
-For Compose, combine `compose.yaml` with `compose.cpu.yaml` to remove its GPU reservation.
-Both paths only drop the runtime GPU request — the published image still bundles the CUDA toolkit.
-A verified CPU inference path therefore remains future work: it needs a separate CUDA-free build plus a small-model completion on a CPU-only Docker host.
+For a standalone image, `GPU=0` omits Docker's `--gpus all` flag from both
+`make start` and `make run`; the default remains `GPU=1`. Build and select the
+CPU image explicitly:
+
+```shell
+docker build --target cpu --tag indigo:cpu .
+make run GPU=0 IMAGE_REF=indigo:cpu
+```
+
+For Compose, combine `compose.yaml`, `compose.cpu.yaml`, and
+`compose.cpu-build.yaml` for a CPU build and launch. The build overlay selects
+the `cpu` target, removes the GPU reservation, and uses a `-cpu` image tag so
+the default GPU tag is not replaced. The build overlay also works without
+`compose.cpu.yaml` because it removes the reservation itself.
+
+```shell
+docker compose -f compose.yaml -f compose.cpu.yaml -f compose.cpu-build.yaml build
+docker compose -f compose.yaml -f compose.cpu.yaml -f compose.cpu-build.yaml up -d
+```
+
+The default `docker build .` and `docker compose -f compose.yaml build` select
+the CUDA target. Existing `docker build --build-arg INDIGO_LLAMA_BACKEND=cpu`
+commands also select the CPU target.
+
+### ARM64 CPU target acceptance, 2026-11-29
+
+- Host: Dante, Linux `aarch64`, with an NVIDIA GB10 GPU (compute capability
+  12.1). The CPU validation container had no GPU device or Docker GPU request.
+  The `cpu` target image ID was
+  `sha256:ad4eedcad81243e9e4571ebe90206c6ae26998dac3db5dc4563093cc6a15a851`.
+- The image had no `/usr/local/cuda` directory, `nvcc`, or
+  `libggml-cuda.so`. `ldd` resolved all `llama-server` dependencies and showed
+  no CUDA linkage. The legacy `--build-arg INDIGO_LLAMA_BACKEND=cpu` path
+  produced the same image ID.
+- `scripts/inference-smoke.sh` verified the approved
+  `gpt-oss-20b-Q4_K_M.gguf` SHA-256
+  `c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f`
+  and received routed assistant text `READY` with finish reason `stop`.
+  `make image-smoke` and `make runtime-smoke` passed, including both bundled
+  MCP protocol probes and shutdown. This CPU run did not test GPU serving;
+  the separate GB10 acceptance run is below.
+- The first target build exposed a missing shared-library loader link after
+  removal of the llama.cpp build tree. The build script now runs `ldconfig`
+  and verifies both binaries after that tree is removed; the final image
+  passed its post-cleanup `llama-server --version` check.
+
+### ARM64 CUDA target acceptance, 2026-11-29
+
+- Host: Dante, Linux `aarch64`, NVIDIA GB10 (compute capability 12.1), driver
+  `580.178.04`. The host has CUDA Toolkit 13.0 at `/usr/local/cuda`.
+- The native ARM64 `cuda` target installs CUDA Toolkit 13.2 from NVIDIA's
+  Debian 13 SBSA repository and produced image ID
+  `sha256:1079af12889c2f6888fb79a5f385c6c79bb6fa443b4072fc673b830c67076729`.
+  Building the Dockerfile's default final target produced the same image ID.
+- A disposable container with `--gpus all` and a read-only mount of the
+  approved `gpt-oss-20b-Q4_K_M.gguf` verified SHA-256
+  `c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f`.
+  `llama-server --list-devices` reported `CUDA0: NVIDIA GB10`; the routed
+  chat completion returned `READY` with finish reason `stop`, and
+  `nvidia-smi --query-compute-apps` listed `llama-server`. The test container
+  was stopped and removed.
+
+### Image size and remaining limits
+
+Docker reported 10,824,558,349 uncompressed bytes for the ARM64 CPU image and
+18,195,338,366 bytes for the ARM64 CUDA image built from the same source. The
+CPU image is 7,370,780,017 bytes smaller. These are local Docker image sizes,
+not compressed registry transfer sizes.
+
+The native ARM64 CUDA build and GB10 serving test do not establish x86_64
+compatibility. An x86_64 build under Dante's QEMU emulation stopped in the
+shared Rust toolchain stage when `rustc` segfaulted, before the CUDA stage.
+A native x86_64 build of the new target remains unverified.
 
 ## Apple Silicon (MLX)
 

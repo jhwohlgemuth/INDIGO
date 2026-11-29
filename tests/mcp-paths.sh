@@ -86,6 +86,7 @@ exercise_service() {
     chmod 0755 "${run_copy}" "${child_copy}"
 
     GATEWAY_ARGV_LOG="${gateway_log}" \
+        HOME="${fixture}/home" \
         INDIGO_ENABLE_FILESYSTEM=1 \
         INDIGO_ENABLE_RUST_ANALYZER=1 \
         INDIGO_ENABLE_CODEGRAPH=1 \
@@ -103,6 +104,7 @@ exercise_service() {
 
     CHILD_ARGV_LOG="${child_log}" \
         CHILD_CWD_LOG="${fixture}/${service}.cwd" \
+        HOME="${fixture}/home" \
         env "${workspace_variable}=${hostile_workspace}" bash "${child_copy}"
     assert_nul_argv "${child_log}" "${expected_child_args[@]}"
     [[ "$(< "${fixture}/${service}.cwd")" == "${hostile_workspace}" ]]

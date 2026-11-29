@@ -2,17 +2,9 @@
 
 Only phase prerequisites are blockers. Integration-lock conflicts require serialization, not prerequisite edges. External host, model, registry and fixture availability is required where named; waiting does not consume active budgets.
 
-## [Make OpenViking host access explicit and secure](openviking-access.md)
-
-- NET-02: Accessible Docker host and disposable OpenViking 0.4.17 config with root and tenant user keys
-
 ## [Test service behavior before releasing images](runtime-ci.md)
 
-- TST-03: Approved small model fixture and available CPU validation host
-
-## [Verify platform support, CPU inference, and Apple Silicon MLX](platform-contract.md)
-
-- PLT-02: Provisioned builder and approved CPU model fixture
+- TST-03: Current workflow changes available to GitHub; matching ARM64 GitHub Actions runner registered with Docker and read access to the approved Dante fixture
 
 ## [Add optional Apple Silicon Uzu inference support](uzu-support.md)
 

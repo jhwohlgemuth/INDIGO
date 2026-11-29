@@ -11,6 +11,7 @@ fi
 requires \
     cmake \
     git \
+    ldconfig \
     ldd
 if [[ ! "${build_jobs}" =~ ^[1-9][0-9]*$ ]]; then
     echo "error: INDIGO_LLAMA_BUILD_JOBS must be a positive integer" >&2
@@ -33,6 +34,9 @@ install_shared_objects() {
     fi
     install -d -m 0755 "${LIB_DIRECTORY}"
     install -m 0755 "${objects[@]}" "${LIB_DIRECTORY}/"
+    # Installed files can have versioned SONAMEs (for example .so.0); create
+    # loader links before removing the build tree that supplied them.
+    ldconfig
     # GGML_BACKEND_DL builds discover their backends in the directory holding the executable, so the backend objects belong beside the binaries as well as on the library path.
     # Without them llama-server still starts but fails the first model load with "no backends are loaded".
     install -m 0755 "${LIB_DIRECTORY}"/libggml-*.so /usr/local/bin/
@@ -67,13 +71,12 @@ main() {
     local BUILD_DIRECTORY="${SRC_DIRECTORY}/build"
     local LIB_DIRECTORY=/usr/local/lib
     local -a BACKEND_ARGS=()
-    local -a BUILD_TARGET_ARGS=()
+    local -a BUILD_TARGET_ARGS=(--target llama-cli llama-server)
     if [[ "${backend}" == cuda ]]; then
         BACKEND_ARGS=(-DGGML_NATIVE=OFF -DGGML_CUDA=ON -DGGML_CPU_ALL_VARIANTS=ON -DCMAKE_CUDA_COMPILER="$(command -v nvcc)")
     else
         # Dynamic CPU backends on x86 require a portable build rather than GGML_NATIVE.
-        BACKEND_ARGS=(-DGGML_NATIVE=OFF -DGGML_CUDA=OFF -DGGML_CPU_ALL_VARIANTS=OFF -DLLAMA_USE_PREBUILT_UI=OFF)
-        BUILD_TARGET_ARGS=(--target llama-cli llama-server)
+        BACKEND_ARGS=(-DGGML_NATIVE=OFF -DGGML_CUDA=OFF -DGGML_CPU_ALL_VARIANTS=OFF)
     fi
     if [[ -n "${CMAKE_ARGS:-}" ]]; then
         # Split optional CMAKE_ARGS into an array so arguments are passed safely.
@@ -90,10 +93,13 @@ main() {
         echo "error: checked out llama.cpp revision ${checked_out_commit}, expected ${llama_cpp_commit}" >&2
         exit 1
     fi
+    # The routed API does not use llama.cpp's embedded UI, whose prebuilt
+    # asset download can be incomplete even when the source build succeeds.
     cmake -B build \
         "${BACKEND_ARGS[@]}" \
         -DGGML_BACKEND_DL=ON \
         -DLLAMA_BUILD_TESTS=OFF \
+        -DLLAMA_USE_PREBUILT_UI=OFF \
         "${CMAKE_ARGS_ARRAY[@]}" \
         -DCMAKE_EXE_LINKER_FLAGS=-Wl,--allow-shlib-undefined \
         -DCMAKE_BUILD_TYPE=Release \
@@ -104,7 +110,7 @@ main() {
     install_shared_objects
     install -m 0755 "${BUILD_DIRECTORY}/bin/llama-cli" /usr/local/bin/llama-cli
     install -m 0755 "${BUILD_DIRECTORY}/bin/llama-server" /usr/local/bin/llama-server
-    verify_binaries
     rm -rf "${SRC_DIRECTORY}"
+    verify_binaries
 }
 main "$@"

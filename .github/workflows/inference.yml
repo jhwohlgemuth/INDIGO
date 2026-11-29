@@ -1,0 +1,75 @@
+---
+# yamllint disable rule:line-length
+name: CPU inference acceptance
+
+# yamllint disable-line rule:truthy
+on:
+  workflow_dispatch:
+    inputs:
+      fixture:
+        description: Approved GGUF fixture already present on the runner
+        type: choice
+        required: true
+        default: 20b
+        options:
+          - 20b
+          - 120b
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpu-inference-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  completion:
+    runs-on: [self-hosted, Linux, ARM64, indigo-inference]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Select approved fixture
+        env:
+          FIXTURE: ${{ inputs.fixture }}
+        run: |
+          case "${FIXTURE}" in
+            20b)
+              model_path=/home/o9w/.models/unsloth/gpt-oss-20b-GGUF/gpt-oss-20b-Q4_K_M.gguf
+              model_sha=c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f
+              ;;
+            120b)
+              model_path=/home/o9w/.models/ggml-org/gpt-oss-120b-GGUF/gpt-oss-120b-MXFP4.gguf
+              model_sha=582bd40f6886200101f4c4ed9f25f3fe80cc14c86e9e2b37746cd8904a0c622d
+              ;;
+            *)
+              echo 'unsupported fixture' >&2
+              exit 1
+              ;;
+          esac
+          test -r "${model_path}"
+          printf 'MODEL_PATH=%s\nMODEL_SHA256=%s\n' "${model_path}" "${model_sha}" >> "${GITHUB_ENV}"
+      - name: Build CPU validation image
+        run: |
+          image_ref="indigo:inference-${GITHUB_RUN_ID}"
+          docker build \
+            --build-arg INDIGO_LLAMA_BACKEND=cpu \
+            --build-arg INDIGO_LLAMA_BUILD_JOBS=2 \
+            --tag "${image_ref}" .
+          printf 'IMAGE_REF=%s\n' "${image_ref}" >> "${GITHUB_ENV}"
+      - name: Request a routed completion
+        run: |
+          bash scripts/inference-smoke.sh \
+            "${IMAGE_REF}" "${MODEL_PATH}" "${MODEL_SHA256}" \
+            "${RUNNER_TEMP}/inference-result.json"
+          python3 - "${RUNNER_TEMP}/inference-result.json" <<'PY' >> "${GITHUB_STEP_SUMMARY}"
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              result = json.load(stream)
+          print("## CPU model-serving acceptance")
+          for key in ("status", "backend", "host", "architecture", "model_file",
+                      "model_sha256", "image_id", "finish_reason", "gpu_inference"):
+              print(f"- {key}: `{result[key]}`")
+          print(f"- assistant_text: `{result['assistant_text'][:200]}`")
+          PY

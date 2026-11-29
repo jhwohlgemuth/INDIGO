@@ -143,6 +143,36 @@ OpenViking remains container-local in its default unauthenticated development
 mode. Publishing its host port does not make it reachable; external access
 requires a separate authenticated configuration.
 
+For opt-in host access, initialize a private OpenViking `ov.conf` with your
+normal model and storage settings, then set `server.auth_mode` to `api_key` and
+`server.root_api_key` to a randomly generated, nonempty secret. Keep the file
+outside the repository with access restricted to its owner and the container's
+`nonroot` user (UID 1000). Start the override with
+`INDIGO_PUBLISH_HOST=127.0.0.1`:
+
+```shell
+OPENVIKING_AUTH_CONFIG_PATH=/absolute/private/ov.conf \
+  docker compose -f compose.yaml -f compose.openviking-host.yaml up -d
+```
+
+The override mounts that config read-only and exposes OpenViking only on the
+host's loopback address. The service refuses a network-facing bind unless the
+config explicitly enables API-key authentication. Use the root key only to
+create an account and a user key through OpenViking's Admin API; use the user
+key for data requests. `/health` is public and does not verify authentication.
+See the [OpenViking 0.4.17 authentication guide](https://github.com/volcengine/OpenViking/blob/v0.4.17/docs/en/guides/04-authentication.md)
+for the account and user-key commands. To return to container-only access,
+recreate the service without the override.
+
+Validated on Dante on 2026-11-24 with a disposable OpenViking 0.4.17 instance:
+default mode answered `/health` inside the container but not through the host
+port. The authenticated override answered host `/health`; a protected data
+request returned 401 without a key or with an invalid key, 200 with a tenant
+key, and 403 with the root key. Test keys did not appear in container logs.
+The final run used the source-built ARM64 image
+`sha256:8ca9c278b46c9445b0aabb82e2e7f55e1eb00d4b7ed43caa12310afc7ce6165c`
+without a service-code bind mount.
+
 ## Multiple instances
 
 Create an instance-specific environment with offset ports and separate state:

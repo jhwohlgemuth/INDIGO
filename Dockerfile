@@ -15,6 +15,7 @@ ARG GORTEX_CHECKSUMS_DIGEST=sha256:7c1eab89a40da84223f50a95ddfaea8e49e2e0b0e2a55
 ARG RUST_VERSION=1.90
 ARG RUST_DIGEST=sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
 ARG LLAMA_CPP_COMMIT=8642541b255bfb5dc39cd351a178be09013a55d6
+ARG INDIGO_LLAMA_BACKEND=cuda
 
 FROM node:${PINOKIO_NODE_VERSION}@${PINOKIO_NODE_DIGEST} AS pinokio-source
 ARG PINOKIO_COMMIT
@@ -72,7 +73,7 @@ ARG RUST_ANALYZER_MCP_VERSION=0.4.0
 RUN rustup component add rust-analyzer rust-src \
     && cargo install --locked --version "${RUST_ANALYZER_MCP_VERSION}" rust-analyzer-mcp
 
-FROM ghcr.io/jhwohlgemuth/notebook:${NOTEBOOK_VERSION}@${NOTEBOOK_DIGEST}
+FROM ghcr.io/jhwohlgemuth/notebook:${NOTEBOOK_VERSION}@${NOTEBOOK_DIGEST} AS indigo-common
 ARG LLAMA_CPP_COMMIT
 #
 # %labels
@@ -91,9 +92,8 @@ ARG HOME="/home/${USER_NAME}"
 ARG MODEL_DIRECTORY="${HOME}/.models"
 ARG CONTEXT_SIZE=0
 ARG OPENVIKING_VERSION=0.4.17
-ARG HF_VERSION=2.4.0
-ARG LLAMA_SWAP_VERSION=269
-ARG INDIGO_LLAMA_BACKEND=cuda
+ARG HF_VERSION=2.5.0
+ARG LLAMA_SWAP_VERSION=277
 ARG INDIGO_LLAMA_BUILD_JOBS=2
 #
 # %environment
@@ -140,22 +140,8 @@ ENV INDIGO_ENABLE_PINOKIO=0
 ENV CARGO_HOME="${HOME}/.cargo"
 ENV RUSTUP_HOME=/usr/local/rustup
 ENV PATH="/usr/local/cargo/bin:/opt/mcp/node/bin:/opt/openviking/bin:/opt/pinokio/bin:/opt/pinokio/node/bin:${PATH}"
-# Keep inference compilation ahead of service and configuration copies so a
-# routine service-only edit can reuse this expensive layer.
-COPY --chmod=0755 ./scripts/build_llama_cpp_from_source.sh /tmp/build_llama_cpp_from_source.sh
-#
-# Inference build
-#
 USER root
-RUN if [ "${INDIGO_LLAMA_BACKEND}" = cuda ]; then install_cuda_toolkit; \
-    elif [ "${INDIGO_LLAMA_BACKEND}" != cpu ]; then echo "unsupported llama backend: ${INDIGO_LLAMA_BACKEND}" >&2; exit 1; fi \
-    && install -d -m 0755 -o "${USER_NAME}" -g "${USER_NAME}" "${MODEL_DIRECTORY}" "${HOME}/.config/llama-swap"
-RUN sed -i 's/\r$//' /tmp/build_llama_cpp_from_source.sh \
-    && LLAMA_CPP_COMMIT="${LLAMA_CPP_COMMIT}" \
-        INDIGO_LLAMA_BACKEND="${INDIGO_LLAMA_BACKEND}" \
-        INDIGO_LLAMA_BUILD_JOBS="${INDIGO_LLAMA_BUILD_JOBS}" \
-        bash /tmp/build_llama_cpp_from_source.sh \
-    && rm -f /tmp/build_llama_cpp_from_source.sh
+RUN install -d -m 0755 -o "${USER_NAME}" -g "${USER_NAME}" "${MODEL_DIRECTORY}" "${HOME}/.config/llama-swap"
 #
 # %files
 #
@@ -168,6 +154,7 @@ COPY --from=gortex-download /out/gortex /usr/local/bin/gortex
 COPY --from=rust-toolchain /usr/share/common-licenses/Apache-2.0 /usr/share/doc/indigo/licenses/gortex-APACHE-2.0.txt
 COPY --from=rust-toolchain /usr/local/cargo /usr/local/cargo
 COPY --from=rust-toolchain /usr/local/rustup /usr/local/rustup
+COPY --chmod=0644 ./THIRD_PARTY_NOTICES.md /usr/share/doc/indigo/THIRD_PARTY_NOTICES.md
 #
 # Post
 #
@@ -211,32 +198,16 @@ RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" \
         echo "llama-swap version mismatch: expected ${LLAMA_SWAP_VERSION}, installed ${actual_llama_swap_version}" >&2; \
         exit 1; \
     fi
-# Runtime-only tuning defaults stay after dependency installation so changing
-# them cannot invalidate inference compilation or package layers.
-ENV LLAMA_ARG_BATCH=2048
-ENV LLAMA_ARG_UBATCH=2048
+# The llama.cpp build can link against Homebrew OpenSSL. Keep that runtime
+# library path available after the Homebrew install and final image cleanup.
+ENV LD_LIBRARY_PATH="${LD_LIBRARY_PATH}:/home/linuxbrew/.linuxbrew/opt/openssl/lib"
 USER root
 # Replace the inherited bundle as a unit: its Node executable and native
 # modules must all match the target architecture.
 COPY --from=code-server --chown=${USER_NAME}:${USER_NAME} /usr/lib/code-server /app/code-server
 # Seed Docker-managed volumes with writable ownership before they are mounted.
 RUN install -d -m 0755 -o "${USER_NAME}" -g "${USER_NAME}" \
-    "${HOME}/.codex" "${HOME}/.config/opencode" "${HOME}/.local/share/opencode"
-# Frequently edited runtime files stay after dependency installation so their
-# changes invalidate only the final normalization and cleanup layers.
-COPY --chmod=0755 --chown=${USER_NAME}:${USER_NAME} ./rootfs/etc/services.d/ /etc/services.d/
-COPY --chmod=0755 --chown=${USER_NAME}:${USER_NAME} ./rootfs/etc/cont-init.d/* /etc/cont-init.d/
-COPY --chmod=0755 ./rootfs/opt/pinokio/bin/conda /opt/pinokio/bin/conda
-COPY --chmod=0644 ./config/llama-swap/config.yaml /etc/indigo/defaults/llama-swap.yaml
-COPY --chmod=0644 ./config/llama-swap/mlx.yaml /etc/indigo/defaults/llama-swap-mlx.yaml
-COPY --chmod=0644 ./config/agents/opencode.json /etc/indigo/defaults/opencode.json
-COPY --chmod=0644 ./config/agents/opencode.mlx.json /etc/indigo/defaults/opencode-mlx.json
-COPY --chmod=0644 ./config/agents/codex.toml /etc/indigo/defaults/codex.toml
-COPY --chmod=0644 ./THIRD_PARTY_NOTICES.md /usr/share/doc/indigo/THIRD_PARTY_NOTICES.md
-COPY --chmod=0755 ./scripts/healthcheck.sh /healthcheck
-RUN find /etc/services.d /etc/cont-init.d -type f -exec sed -i 's/\r$//' {} + \
-    && sed -i 's/\r$//' /healthcheck /opt/pinokio/bin/conda
-RUN cleanup \
+    "${HOME}/.codex" "${HOME}/.config/opencode" "${HOME}/.local/share/opencode" \
     && chmod 0755 /etc/indigo /etc/indigo/defaults
 #
 # %runscript
@@ -248,3 +219,76 @@ HEALTHCHECK --interval=5m --timeout=30s --start-period=10s --retries=3 \
     CMD ["/healthcheck"]
 ENTRYPOINT ["/init"]
 CMD ["/bin/zsh"]
+
+# These complete targets share the service dependencies. Only CUDA installs
+# the toolkit. Keep service copies after compilation to preserve build cache.
+FROM indigo-common AS cpu
+USER root
+COPY --chmod=0755 ./scripts/build_llama_cpp_from_source.sh /tmp/build_llama_cpp_from_source.sh
+RUN sed -i 's/\r$//' /tmp/build_llama_cpp_from_source.sh \
+    && LLAMA_CPP_COMMIT="${LLAMA_CPP_COMMIT}" \
+        INDIGO_LLAMA_BACKEND=cpu \
+        INDIGO_LLAMA_BUILD_JOBS="${INDIGO_LLAMA_BUILD_JOBS}" \
+        bash /tmp/build_llama_cpp_from_source.sh \
+    && rm -f /tmp/build_llama_cpp_from_source.sh \
+    && llama-server --version
+# Runtime tuning follows compilation so changing it reuses the build layer.
+ENV LLAMA_ARG_BATCH=2048
+ENV LLAMA_ARG_UBATCH=2048
+COPY --chmod=0755 --chown=${USER_NAME}:${USER_NAME} ./rootfs/etc/services.d/ /etc/services.d/
+COPY --chmod=0755 --chown=${USER_NAME}:${USER_NAME} ./rootfs/etc/cont-init.d/* /etc/cont-init.d/
+COPY --chmod=0755 ./rootfs/opt/pinokio/bin/conda /opt/pinokio/bin/conda
+COPY --chmod=0644 ./config/llama-swap/config.yaml /etc/indigo/defaults/llama-swap.yaml
+COPY --chmod=0644 ./config/llama-swap/mlx.yaml /etc/indigo/defaults/llama-swap-mlx.yaml
+COPY --chmod=0644 ./config/agents/opencode.json /etc/indigo/defaults/opencode.json
+COPY --chmod=0644 ./config/agents/opencode.mlx.json /etc/indigo/defaults/opencode-mlx.json
+COPY --chmod=0644 ./config/agents/codex.toml /etc/indigo/defaults/codex.toml
+COPY --chmod=0755 ./scripts/healthcheck.sh /healthcheck
+RUN find /etc/services.d /etc/cont-init.d -type f -exec sed -i 's/\r$//' {} + \
+    && sed -i 's/\r$//' /healthcheck /opt/pinokio/bin/conda \
+    && cleanup \
+    && llama-server --version
+USER "${USER_NAME}"
+
+FROM indigo-common AS cuda
+USER root
+# The inherited installer uses Debian's x86_64 repository on every host.
+# The pinned Notebook base is Debian 13; native ARM64 needs NVIDIA's SBSA repo.
+RUN if [ "$(dpkg --print-architecture)" = arm64 ]; then \
+        curl --fail --silent --show-error --location \
+            https://developer.download.nvidia.com/compute/cuda/repos/debian13/sbsa/cuda-keyring_1.1-1_all.deb \
+            --output /tmp/cuda-keyring.deb \
+        && dpkg -i /tmp/cuda-keyring.deb \
+        && apt-get update \
+        && apt-get install --yes --no-install-recommends cuda-toolkit-13-2 \
+        && rm -f /tmp/cuda-keyring.deb \
+        && rm -rf /var/lib/apt/lists/*; \
+    else \
+        install_cuda_toolkit; \
+    fi
+COPY --chmod=0755 ./scripts/build_llama_cpp_from_source.sh /tmp/build_llama_cpp_from_source.sh
+RUN sed -i 's/\r$//' /tmp/build_llama_cpp_from_source.sh \
+    && LLAMA_CPP_COMMIT="${LLAMA_CPP_COMMIT}" \
+        INDIGO_LLAMA_BACKEND=cuda \
+        INDIGO_LLAMA_BUILD_JOBS="${INDIGO_LLAMA_BUILD_JOBS}" \
+        bash /tmp/build_llama_cpp_from_source.sh \
+    && rm -f /tmp/build_llama_cpp_from_source.sh \
+    && llama-server --version
+ENV LLAMA_ARG_BATCH=2048
+ENV LLAMA_ARG_UBATCH=2048
+COPY --chmod=0755 --chown=${USER_NAME}:${USER_NAME} ./rootfs/etc/services.d/ /etc/services.d/
+COPY --chmod=0755 --chown=${USER_NAME}:${USER_NAME} ./rootfs/etc/cont-init.d/* /etc/cont-init.d/
+COPY --chmod=0755 ./rootfs/opt/pinokio/bin/conda /opt/pinokio/bin/conda
+COPY --chmod=0644 ./config/llama-swap/config.yaml /etc/indigo/defaults/llama-swap.yaml
+COPY --chmod=0644 ./config/llama-swap/mlx.yaml /etc/indigo/defaults/llama-swap-mlx.yaml
+COPY --chmod=0644 ./config/agents/opencode.json /etc/indigo/defaults/opencode.json
+COPY --chmod=0644 ./config/agents/opencode.mlx.json /etc/indigo/defaults/opencode-mlx.json
+COPY --chmod=0644 ./config/agents/codex.toml /etc/indigo/defaults/codex.toml
+COPY --chmod=0755 ./scripts/healthcheck.sh /healthcheck
+RUN find /etc/services.d /etc/cont-init.d -type f -exec sed -i 's/\r$//' {} + \
+    && sed -i 's/\r$//' /healthcheck /opt/pinokio/bin/conda \
+    && cleanup \
+    && llama-server --version
+USER "${USER_NAME}"
+
+FROM ${INDIGO_LLAMA_BACKEND} AS final

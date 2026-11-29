@@ -59,11 +59,13 @@ this input, inspect the index for both Linux amd64 and arm64 manifests, update
 `tests/build-inputs.sh`, and verify `code-server --version`, ELF machine IDs,
 and `scripts/runtime-smoke.sh` on ARM64.
 
-The image expects Homebrew `hf` 2.4.0 and `llama-swap` 269. These versions
-were reviewed on 2026-11-02 from Homebrew/core commit
-`89ef485902edf3b041b7e25a067ea7a6cae2c9fd` and the
+The image expects Homebrew `hf` 2.5.0 and `llama-swap` 277. These versions
+were reviewed on 2026-11-29 against
+[`hf` v2.5.0](https://github.com/huggingface/huggingface_hub/releases/tag/v2.5.0),
+[`llama-swap` v277](https://github.com/mostlygeek/llama-swap/releases/tag/v277),
+Homebrew/core commit `c6727330b569c925b4e9f869192654cbbc987612`, and
 `mostlygeek/homebrew-llama-swap` tap commit
-`4de25c961cd19f588124fa3394723de8730e021c`. The build installs the current
+`e77e0bd0472c5f0938a17e08d21e20b13ffb8801`. The build installs the current
 formulae, reads their installed versions with `brew list --versions`, and
 fails if either differs from the `HF_VERSION` or `LLAMA_SWAP_VERSION` build
 argument. This detects formula drift; it does not pin Homebrew or its
@@ -76,12 +78,33 @@ the image. Inspect both installed versions with
 build once with a deliberately incorrect expected version to confirm the
 guard fails before accepting the update.
 
-On 2026-11-02, the final ARM64 CPU validation built image
+On 2026-11-29, Dante built ARM64 CPU image
+`sha256:1a2428f433787719b062e5d369a5c2cd4a64962e6ea1c2f7aa4086cd9aa82f88`
+with the new default expectations (`hf` 2.5.0 and `llama-swap` 277). A real
+20B GGUF completion, `make image-smoke`, and `make runtime-smoke` passed;
+see [CPU inference validation](inference-validation.md).
+The first image's `llama-server` could not resolve Homebrew `libssl.so.4` at
+runtime, even though the library was present. The Dockerfile now adds the
+Homebrew OpenSSL library directory to `LD_LIBRARY_PATH` after dependency
+installation and runs `llama-server --version` after cleanup so that a
+missing runtime library fails the image build.
+
+On 2026-11-24, Dante built the ARM64 CPU image
+`sha256:8ca9c278b46c9445b0aabb82e2e7f55e1eb00d4b7ed43caa12310afc7ce6165c`
+with `hf` 2.4.0 and `llama-swap` 275. `make image-smoke` and
+`make runtime-smoke` passed, including router health, both MCP protocol
+probes, and shutdown. A second build with
+`LLAMA_SWAP_VERSION=0.0.0` failed at the guard, reporting installed version
+275. This argument change also recompiled llama.cpp in the current Dockerfile;
+the guard works, but this update does not reuse the inference build layer.
+
+The previous 2026-11-02 ARM64 CPU validation built image
 `sha256:00c0a0e2db7452adb765e2961e2a8227d8d288265ce552310ef3f1739ef3ea5e`;
 version inspection reported `hf 2.4.0` and `llama-swap 269`, and image smoke
 passed. Rebuilding with only `HF_VERSION=0.0.0` reused the llama.cpp compile
 layer and failed at the version guard with the installed `hf 2.4.0`. This
-confirms that expectation changes do not invalidate inference compilation.
+confirmed that changing the `HF_VERSION` expectation did not invalidate
+inference compilation in that build.
 
 All direct OCI base references are tag-plus-digest pinned. The remaining Docker
 Hub inputs were resolved on 2026-11-01 with

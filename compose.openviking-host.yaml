@@ -1,0 +1,13 @@
+---
+# Opt-in authenticated host access. Keep INDIGO_PUBLISH_HOST on loopback.
+services:
+  indigo:
+    environment:
+      OPENVIKING_SERVER_HOST: 0.0.0.0
+      OPENVIKING_CONFIG_FILE: /run/openviking/ov.conf
+      OPENVIKING_CONF_CONTENT: ""
+    volumes:
+      - type: bind
+        source: "${OPENVIKING_AUTH_CONFIG_PATH:?Set auth config path}"
+        target: /run/openviking/ov.conf
+        read_only: true

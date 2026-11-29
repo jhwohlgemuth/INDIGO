@@ -13,7 +13,9 @@ port="${OPENVIKING_SERVER_PORT:-1933}"
 server="${OPENVIKING_SERVER_BIN:-/opt/openviking/bin/openviking-server}"
 retry_interval="${OPENVIKING_RETRY_INTERVAL:-300}"
 
-install -d -m 0755 "$(dirname "${config_file}")"
+if [[ ! -d "$(dirname "${config_file}")" ]]; then
+	install -d -m 0755 "$(dirname "${config_file}")"
+fi
 
 if [[ ! -s "${config_file}" && -n "${OPENVIKING_CONF_CONTENT:-}" ]]; then
 	printf '%s\n' "${OPENVIKING_CONF_CONTENT}" >"${config_file}"
@@ -30,6 +32,34 @@ if [[ ! -s "${config_file}" ]]; then
 	done
 	echo "OpenViking configuration found at ${config_file}"
 fi
+
+# A host-facing listener must never fall back to OpenViking's development
+# identity. Check the config before launching the server, without printing it.
+case "${host}" in
+127.0.0.1 | localhost | ::1) ;;
+*)
+	if ! python3 - "${config_file}" <<'PY'
+import json
+import sys
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as stream:
+        config = json.load(stream)
+    server = config.get("server") if isinstance(config, dict) else None
+    valid = (isinstance(server, dict)
+             and server.get("auth_mode") == "api_key"
+             and isinstance(server.get("root_api_key"), str)
+             and bool(server["root_api_key"].strip()))
+except (OSError, ValueError, TypeError):
+    valid = False
+sys.exit(0 if valid else 1)
+PY
+	then
+		echo 'OpenViking host access requires api_key mode and a nonempty root key' >&2
+		exec sleep infinity
+	fi
+	;;
+esac
 
 # openviking-server takes an opt-in --bot flag. Passing --with-bot or
 # --without-bot makes argparse exit non-zero, and s6 then restarts the service
