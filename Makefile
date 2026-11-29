@@ -217,7 +217,7 @@ build:
 
 image-smoke:
 	@docker run --rm --entrypoint /bin/bash "$(IMAGE_REF)" \
-		-lc 'test -x /healthcheck && test -x /home/linuxbrew/.linuxbrew/bin/llama-swap && command -v llama-server && command -v codegraph && command -v gortex && codegraph version && gortex version && test -r /etc/indigo/defaults/llama-swap.yaml && test -r /usr/share/doc/indigo/THIRD_PARTY_NOTICES.md'
+		-c 'test -x /healthcheck && test -x /home/linuxbrew/.linuxbrew/bin/llama-swap && command -v llama-server && command -v codegraph && command -v gortex && codegraph version && gortex version && test -r /etc/indigo/defaults/llama-swap.yaml && test -r /usr/share/doc/indigo/THIRD_PARTY_NOTICES.md'
 
 runtime-smoke:
 	@./scripts/runtime-smoke.sh "$(IMAGE_REF)"
