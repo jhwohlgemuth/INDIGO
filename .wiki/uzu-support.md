@@ -2,10 +2,12 @@
 type: Plan
 title: Add optional Apple Silicon Uzu inference support
 description: An Apple Silicon user can opt into a native Uzu server through INDIGO's existing OpenAI-compatible router, measured against the accepted MLX baseline.
+created: "2026-11-29"
+updated: "2026-11-29"
 difficulty: high
 impact: medium
 package: [indigo]
-tags: [uzu, apple-silicon, inference]
+tags: [uzu, apple-silicon, inference, arm64, os:macos]
 status: waiting-on-validation
 execution: phased
 phase_budget_hours: 5
@@ -15,16 +17,16 @@ phase_budget_hours: 5
 
 ## Current evidence
 
-Reviewed 2026-11-01. INDIGO's default Linux image serves pinned llama.cpp through `llama-swap`; the opt-in Apple Silicon mode runs `mlx-lm` natively and peers it through the same router. The qualified Qwen3 4B checkpoint passes clean routed streaming, a structured tool-result round trip, default OpenCode selection, and restart preservation; [platform evidence](../docs/platform-support.md) records the accepted baseline while keeping the incompatible GPT-OSS result separate. The pinned local code-server overlay restores full ARM64 container health. No Uzu code or checkpoint has been installed or benchmarked here.
+Reviewed 2026-11-29 against `6814f0f`, current Makefile, router seeder, model/client templates, and recorded [platform evidence](../docs/platform-support.md). The repository contains the qualified MLX path and recorded Qwen3 streaming/tool/client/restart acceptance. Uzu scripts, templates, Compose overlay, and evaluation document named in the phases are absent. Host checkpoint and source/toolchain availability remain unverified during this review.
 
-Upstream [Uzu documentation](https://github.com/trymirai/uzu#server) describes an OpenAI-compatible server with `/v1/chat/completions` and `/v1/models`. Its [server source](https://github.com/trymirai/uzu/blob/main/crates/legacy/cli/src/server/chat_completions.rs) accepts streaming and tool calls, but serializes requests through one session. It uses [its own model format](https://github.com/trymirai/uzu#model-format); Metal and CPU are listed, while Linux/Windows targets are in progress. The current [model catalog](https://trymirai.com/models) reports speed on specific Apple hardware, not an INDIGO comparison. Its moving nightly toolchain and the README/package version mismatch make a tested source commit and toolchain pin necessary before packaging a host runner.
+UZU-01 must open the selected revision's [upstream documentation](https://github.com/trymirai/uzu), server source, toolchain, and checkpoint metadata to establish the current format, build command, endpoints, readiness behavior, streaming/tool contract, and concurrency. Historical upstream observations are qualification questions until reproduced at the pinned revision.
 
 ## Boundaries and decisions
 
 - Keep CUDA `llama.cpp` as the Linux default and MLX as the initial Apple Silicon default. Uzu is opt-in and runs on macOS, never inside the Linux container. Retain port 10732 as the client endpoint; the host Uzu server uses a separate instance-offset port, initially 10734.
 - Reuse the existing ARM64 CPU INDIGO image and `llama-swap` peer pattern. Give Uzu its own Compose override, router state and OpenCode config volume so switching modes cannot overwrite MLX or standard state. Present a stable `indigo/uzu/default_model` client alias; validate that routing works with Uzu's actual loaded model ID.
 - Require an explicit `UZU_MODEL` value, accepting a local Uzu-format directory or an explicitly chosen upstream model ID. No silent conversion of GGUF/MLX assets and no change to ACORN's existing model acquisition contract. A model-ID choice may trigger Uzu's documented download into Uzu-owned host state.
-- Build the upstream CLI from the exact commit and Rust toolchain qualified in UZU-01 using its lockfile. Do not track a floating `main` branch or bundle Uzu into the default image. Keep host processes under a per-instance launchd label and use `/v1/models` for readiness because the documented server has no `/health` endpoint.
+- Build the upstream CLI from the exact commit and Rust toolchain qualified in UZU-01 using its lockfile. Pin the qualified source and toolchain in the opt-in host runner. Keep host processes under a per-instance launchd label and validate `/v1/models` as the proposed readiness contract during UZU-01.
 - Do not claim performance improvement from upstream figures. Record end-to-end agent latency, output quality, memory and concurrency behavior against a verified MLX baseline; a different quantization or checkpoint must be labeled as such. Uzu support is accepted on functional compatibility, not a preset speed threshold.
 
 ## Dependencies
@@ -48,7 +50,7 @@ Use the focused checks in each phase and only test-owned model/process/container
 
 - Status: blocked
 - Budget: 5 active hours maximum
-- Prerequisites: usable Uzu-format checkpoint and upstream source/toolchain access; accepted MLX baseline recorded in `docs/platform-support.md`
+- Prerequisites: qualified Apple Silicon Mac, usable Uzu-format checkpoint, upstream source/toolchain access, and accepted MLX baseline recorded in `docs/platform-support.md`
 - Exact write set: `scripts/uzu-acceptance.sh`, `docs/uzu-evaluation.md`
 - Primary integration lock: mac-inference-validation
 - Outcome: Identify an immutable Uzu commit, compatible Rust toolchain, checkpoint and actual HTTP behavior for an INDIGO host peer; document any incompatibility before integration begins.

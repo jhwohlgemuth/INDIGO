@@ -116,3 +116,27 @@ The minimal preset measurement used the same no-model method and six samples
 over 57 seconds. Relative to the full-service baseline it reduced observed idle
 Docker CPU by 15.6% and RAM by 60.3%. These are host-specific runtime results,
 not energy measurements.
+
+## Hosted CI evidence reviewed 2026-11-29
+
+The GitHub API reports successful Container runs at
+[`961eda4`](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41670715297)
+and [`9406942`](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41695970085).
+The first run's validate job `126038010428` imports a GitHub Actions cache
+manifest with scope `container-cpu`. The second run's validate job
+`126126473868` contains BuildKit `CACHED` results, including steps 41–56.
+Both image-build steps succeeded. These observations establish hosted cache
+reuse for those revisions. Current-revision cache behavior still needs a
+successful build after the current shell-check failure is repaired.
+
+The API returned twelve pull-request workflow runs, with no cancelled result.
+PR supersession cancellation therefore remains unverified. Repository
+permissions report administrative and push access for the authenticated
+account, so authentication is available for a future authorized test PR.
+
+The [Container run at `6814f0f`](https://github.com/jhwohlgemuth/INDIGO/actions/runs/46318362329)
+passes Windows configuration and fails Linux `make check` before image build.
+Its validate job `141520450676` reports a shfmt diff in
+`rootfs/etc/services.d/openviking/run`: `then` belongs on the heredoc-opening
+`if` line. The image build is skipped. This run supplies no current image
+build or runtime result.

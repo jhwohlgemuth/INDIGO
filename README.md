@@ -95,6 +95,144 @@ This lean direct-image mode leaves Pinokio, OpenViking, and all MCP services
 off. On a CPU-only host, omit `--gpus all`; this changes only the
 runtime GPU request.
 
+## If you have 1 Spark
+
+If you have one Spark or GB10-based HP Nano, run INDIGO's native ARM64 CUDA
+image on that computer. Dante, Vergil, or Sparda can each fill this role.
+Keep the checkout, local GGUF files, llama-swap router, OpenCode, and selected
+MCP services together on the host. You can work directly on the machine or
+connect through SSH or the browser IDE.
+
+```mermaid
+flowchart LR
+    Agent[OpenCode] --> Router[INDIGO llama-swap router]
+    Router --> Model[Selected local model on the GB10]
+    Agent --> Tools[Local Gortex, CodeGraph and filesystem MCP]
+```
+
+The existing single-model CUDA deployment is the starting point. A
+multi-model router configuration and matching OpenCode model entries are
+planned additions, using persistent user-managed configuration. Choose an
+existing model that passes chat and tool-use checks as your daily default.
+Keep a larger reasoning model or a coding specialist available for explicit
+selection when local artifacts and measured memory allow.
+
+| Stage | Work | Completion evidence |
+| --- | --- | --- |
+| 1. Qualify the computer | Inventory its GPU, ARM64 environment, free unified memory, model files and hashes. Build or select a verified native CUDA image, configure one baseline model, and run image, runtime, and inference checks. | A routed completion and stream, GPU offload, healthy selected services, and preserved state after restart |
+| 2. Add model choices | Create local llama-swap entries and matching OpenCode entries for each qualified model. Use sequential model loading initially and configure workspace MCP services. | Explicit model selection works, swapping releases the previous model's allocations, and an agent completes a tool-result round trip |
+| 3. Measure and document limits | Compare daily coding, review, and retrieval tasks. Test cold loads, model switches, cancellation, overload, restart, and a fresh client setup. | Recorded default model, context and concurrency limits, memory headroom, and reproducible recovery commands |
+
+Budget each stage to at most five active hours, with model downloads and
+image transfers treated as external prerequisites. Start at 4,096 tokens of
+context and one parallel slot. Measure weights, KV cache, runtime buffers,
+Notebook services, MCP services, and OS use together before raising limits.
+Test memory reclamation across model switches before enabling simultaneous
+resident models.
+
+Schedule larger-model reviews and background jobs around interactive work.
+For each tested model, record cold-load time, warm time to first token,
+generation rate, peak memory, and task correctness. A larger model earns
+its place when its measured quality and response time suit the task.
+Model size alone does not establish that it fits the complete runtime budget.
+
+Keep the router and browser IDE published on loopback for local use, and
+use an authenticated private connection for remote access. On a service
+failure, recover the local endpoint and let the user decide whether to retry
+a task that may have executed tools.
+
+This path can be completed with any one of the three computers. Its verified
+model IDs, hashes, image digest, and operating limits provide the baseline
+for adding more hosts later. The
+[implementation plan](.wiki/local-model-fleet.md) includes independent
+single-computer phases and the three-computer expansion.
+
+## If you have 3 Sparks
+
+If you have three NVIDIA DGX Spark or GB10-based systems such as the HP ZGX
+Nano, you can plan an INDIGO setup that gives your development workspace
+access to models stored on all three machines. Each Spark serves its own
+local models, and an INDIGO router on your development machine provides one
+OpenAI-compatible endpoint for model selection.
+
+The following is a deployment and integration roadmap. INDIGO already uses
+llama-swap peers for its MLX path; the three-host configuration, fleet-mode
+seeding, and OpenCode model catalog described here are planned work.
+
+```mermaid
+flowchart LR
+    Agent[OpenCode] --> Router[Workspace INDIGO router]
+    Agent --> Tools[Workspace Gortex, CodeGraph and filesystem MCP]
+    Router --> Interactive[Spark 1 — interactive models]
+    Router --> Reasoning[Spark 2 — larger reasoning models]
+    Router --> Throughput[Spark 3 — coding and batch models]
+```
+
+Keep your checkout and MCP tools with the development workspace. OpenCode
+sends inference requests to the selected Spark, executes approved tool calls
+against the workspace, and returns tool results to that model. Use a
+CUDA-free CPU image for a gateway whose inference runs remotely, and native
+ARM64 CUDA images on the Sparks.
+
+Start with these provisional roles, then adjust them using measured results:
+
+| Machine | Initial role | Model placement |
+| --- | --- | --- |
+| Spark 1 | Responsive everyday development | An existing, qualified model with good warm response latency |
+| Spark 2 | Larger reasoning and code review | The best suitable large model already available locally, qualified at bounded context and concurrency |
+| Spark 3 | Coding throughput and background jobs | An existing coding or general model, with a matching replica where available for secondary interactive use |
+
+A model's weights, KV cache, runtime buffers, and operating system share each
+machine's memory budget. Verify installed resources and free memory before
+choosing context sizes or resident model combinations. Begin with 4,096
+tokens of context and one parallel slot, then measure larger contexts and
+additional concurrency.
+
+Implement the setup in the following stages. Each stage has a budget of at
+most five active hours; host availability, downloads, and image transfers are
+external prerequisites.
+
+| Stage | Work | Evidence required before proceeding |
+| --- | --- | --- |
+| 1. Inventory | Record each host's architecture, GPU, driver, Docker version, memory, storage, network address, existing services, and model directories. Record model format, quantization, file sizes, SHA-256 hashes, and split-file completeness. | A verified host/model matrix and initial memory budgets |
+| 2. Qualify Spark 1 | Serve its baseline model through a persistent INDIGO endpoint using a native ARM64 CUDA image. | A real completion, streaming, GPU offload, tool-result continuation where supported, and restart preservation |
+| 3. Qualify Spark 2 | Establish a baseline endpoint, then test its selected larger model within a measured memory budget. | Successful model loading and generation, peak memory, tested context limits, and restart evidence |
+| 4. Qualify Spark 3 | Establish its coding or general inference endpoint and test concurrent requests. | Checkable task results, GPU use, and a safe concurrency limit |
+| 5. Connect the router | Add explicit llama-swap peers and qualified model lists, using the peer schema supported by INDIGO's pinned version. | Requests reach every host, duplicate model names resolve correctly, and healthy peers remain usable during an outage |
+| 6. Connect OpenCode | Add fleet configuration seeding, model choices, a default model, and workspace MCP entries with dedicated persistent state. | A real OpenCode task uses a workspace tool and incorporates its result through a remote model |
+| 7. Measure placement | Compare quality, cold loads, warm latency, generation rate, memory, and concurrency using repeatable tasks. | Recorded results determine host roles, defaults, context sizes, and parallel limits |
+| 8. Test recovery | Exercise overload, stream cancellation, endpoint loss, interrupted connectivity, and service restart. | Bounded failures, working healthy peers, preserved configuration, and tested recovery and rollback commands |
+| 9. Verify onboarding | Follow the documented setup from a fresh client state and publish the final host/model/capability table. | One routed request per Spark, model switching, a workspace tool task, and reproducible launch commands |
+
+Host qualification can proceed independently after inventory. Connect the
+shared router after all three endpoints pass their baseline checks.
+
+Give models explicit host-qualified IDs such as
+`spark-1/gpt-oss-20b-q4km`, exposed to OpenCode as
+`indigo/spark-1/gpt-oss-20b-q4km`. Assign different IDs to different weights
+or quantizations, and advertise capabilities only after testing them. Keep
+the workspace endpoint on loopback at `http://127.0.0.1:10732/v1`; connect
+host endpoints through authenticated private networking, using a VPN,
+tunnel, or TLS as appropriate. Store credentials outside tracked files.
+
+For performance comparisons, use identical prompts and output limits, retain
+at least three warm samples, and report medians and ranges. Include a
+checkable coding task, structured tool-call/result exchange, long-context
+retrieval with a known answer, and a review task with explicit scoring
+criteria. Run three simultaneous workloads, one on each Spark, to measure
+aggregate capacity through the workspace router.
+
+Keep host/model selection explicit during the initial rollout. Verify each
+replica's artifact and API contract before introducing shared aliases or
+automatic routing. After a failed stream, let the user select a healthy
+route and decide whether to retry a task that may already have executed tools.
+Distributed execution of one model across Sparks is a possible follow-up
+after qualifying the interconnect, runtime, checkpoint, and workload.
+
+The [implementation plan](.wiki/local-model-fleet.md) tracks phase
+dependencies, file ownership, acceptance criteria, and the current evidence
+for the three-host rollout.
+
 ## Configuration and persistent state
 
 `.env` is the source of truth for the image version, instance identity, host
