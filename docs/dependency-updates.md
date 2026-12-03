@@ -65,15 +65,18 @@ were reviewed on 2026-11-29 against
 [`llama-swap` v277](https://github.com/mostlygeek/llama-swap/releases/tag/v277),
 Homebrew/core commit `c6727330b569c925b4e9f869192654cbbc987612`, and
 `mostlygeek/homebrew-llama-swap` tap commit
-`e77e0bd0472c5f0938a17e08d21e20b13ffb8801`. The build installs the current
-formulae, reads their installed versions with `brew list --versions`, and
-fails if either differs from the `HF_VERSION` or `LLAMA_SWAP_VERSION` build
-argument. This detects formula drift; it does not pin Homebrew or its
-transitive dependencies.
+`e77e0bd0472c5f0938a17e08d21e20b13ffb8801`. The build checks out the
+llama-swap tap at `LLAMA_SWAP_TAP_COMMIT` and disables Homebrew auto-update
+for installation. It installs the current `hf` formula, reads the installed
+versions with `brew list --versions`, and fails if either differs from the
+`HF_VERSION` or `LLAMA_SWAP_VERSION` build
+argument. The `hf` guard detects formula drift; neither Homebrew itself nor its
+transitive dependencies are pinned.
 
 To update either tool, inspect the formula and upstream release, record the
-reviewed tap commit, update the corresponding Dockerfile argument, and build
-the image. Inspect both installed versions with
+reviewed tap commit, update the corresponding Dockerfile argument (and
+`LLAMA_SWAP_TAP_COMMIT` for llama-swap), and build the image. Inspect both
+installed versions with
 `brew list --versions hf llama-swap`, run `make image-smoke`, and repeat the
 build once with a deliberately incorrect expected version to confirm the
 guard fails before accepting the update.

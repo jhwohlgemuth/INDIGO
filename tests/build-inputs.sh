@@ -11,11 +11,13 @@ trap 'rm -rf "${fixture}"' EXIT
 expected_commit=8642541b255bfb5dc39cd351a178be09013a55d6
 expected_code_server_version=4.143.1
 expected_code_server_digest=sha256:377b66bec5645510ed52549bb00e648c273edc604d230a3f90fd2b2433afcb97
+expected_llama_swap_tap_commit=e77e0bd0472c5f0938a17e08d21e20b13ffb8801
 other_commit=0000000000000000000000000000000000000000
 llama_commit_argument="\${LLAMA_CPP_COMMIT}"
 code_server_version_argument="\${CODE_SERVER_VERSION}"
 code_server_digest_argument="\${CODE_SERVER_DIGEST}"
 user_name_argument="\${USER_NAME}"
+llama_swap_tap_commit_argument="\${LLAMA_SWAP_TAP_COMMIT}"
 
 grep -Fqx "ARG LLAMA_CPP_COMMIT=${expected_commit}" "${dockerfile}"
 grep -Fqx 'ARG LLAMA_CPP_COMMIT' "${dockerfile}"
@@ -27,6 +29,10 @@ grep -Fqx "FROM ghcr.io/coder/code-server:${code_server_version_argument}@${code
     "${dockerfile}"
 grep -Fqx "COPY --from=code-server --chown=${user_name_argument}:${user_name_argument} /usr/lib/code-server /app/code-server" \
     "${dockerfile}"
+grep -Fqx "ARG LLAMA_SWAP_TAP_COMMIT=${expected_llama_swap_tap_commit}" "${dockerfile}"
+grep -Fq "fetch --depth 1 origin \"${llama_swap_tap_commit_argument}\"" "${dockerfile}"
+grep -Fq 'checkout --detach FETCH_HEAD' "${dockerfile}"
+grep -Fq 'HOMEBREW_NO_AUTO_UPDATE=1 brew install --force hf llama-swap' "${dockerfile}"
 
 if LLAMA_CPP_COMMIT=main INDIGO_LLAMA_BACKEND=cpu bash "${build_script}" \
     > "${fixture}/invalid.out" 2> "${fixture}/invalid.err"; then
