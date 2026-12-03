@@ -38,7 +38,7 @@ fi
 case "${host}" in
 127.0.0.1 | localhost | ::1) ;;
 *)
-	if ! python3 - "${config_file}" <<'PY'
+	if ! python3 - "${config_file}" <<'PY'; then
 import json
 import sys
 
@@ -54,7 +54,6 @@ except (OSError, ValueError, TypeError):
     valid = False
 sys.exit(0 if valid else 1)
 PY
-	then
 		echo 'OpenViking host access requires api_key mode and a nonempty root key' >&2
 		exec sleep infinity
 	fi
