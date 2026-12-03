@@ -94,6 +94,7 @@ ARG CONTEXT_SIZE=0
 ARG OPENVIKING_VERSION=0.4.17
 ARG HF_VERSION=2.5.0
 ARG LLAMA_SWAP_VERSION=277
+ARG LLAMA_SWAP_TAP_COMMIT=e77e0bd0472c5f0938a17e08d21e20b13ffb8801
 ARG INDIGO_LLAMA_BUILD_JOBS=2
 #
 # %environment
@@ -186,8 +187,10 @@ RUN apt-get update \
 USER "${USER_NAME}"
 RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" \
     && brew tap mostlygeek/llama-swap \
+    && git -C "$(brew --repository mostlygeek/llama-swap)" fetch --depth 1 origin "${LLAMA_SWAP_TAP_COMMIT}" \
+    && git -C "$(brew --repository mostlygeek/llama-swap)" checkout --detach FETCH_HEAD \
     && brew trust mostlygeek/llama-swap \
-    && brew install --force hf llama-swap \
+    && HOMEBREW_NO_AUTO_UPDATE=1 brew install --force hf llama-swap \
     && actual_hf_version="$(brew list --versions hf | awk '{ print $2 }')" \
     && actual_llama_swap_version="$(brew list --versions llama-swap | awk '{ print $2 }')" \
     && if [ "${actual_hf_version}" != "${HF_VERSION}" ]; then \

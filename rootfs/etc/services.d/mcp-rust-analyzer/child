@@ -3,5 +3,7 @@
 set -euo pipefail
 
 workspace="${RUST_ANALYZER_WORKSPACE:-${HOME}/dev}"
+CDPATH='' cd -- "${workspace}"
+workspace="${PWD}"
 
 exec /usr/local/bin/rust-analyzer-mcp "${workspace}"
