@@ -111,6 +111,19 @@ exercise_service() {
 
     [[ -d "${hostile_workspace}" ]]
     [[ ! -e "${marker}" ]]
+
+    if [[ "${service}" == mcp-filesystem || "${service}" == mcp-rust-analyzer ]]; then
+        mkdir -p "${fixture}/relative-workspace"
+        (
+            cd "${fixture}"
+            CHILD_ARGV_LOG="${child_log}" \
+                CHILD_CWD_LOG="${fixture}/${service}.cwd" \
+                HOME="${fixture}/home" \
+                env "${workspace_variable}=relative-workspace" bash "${child_copy}"
+        )
+        assert_nul_argv "${child_log}" "${fixture}/relative-workspace"
+        [[ "$(< "${fixture}/${service}.cwd")" == "${fixture}/relative-workspace" ]]
+    fi
 }
 
 exercise_service mcp-filesystem MCP_FILESYSTEM_WORKSPACE \

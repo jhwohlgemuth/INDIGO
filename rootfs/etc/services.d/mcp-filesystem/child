@@ -3,5 +3,7 @@
 set -euo pipefail
 
 workspace="${MCP_FILESYSTEM_WORKSPACE:-${HOME}/dev}"
+CDPATH='' cd -- "${workspace}"
+workspace="${PWD}"
 
 exec /opt/mcp/node/bin/mcp-server-filesystem "${workspace}"
