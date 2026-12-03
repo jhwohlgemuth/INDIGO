@@ -38,8 +38,8 @@ defaults:
   on host loopback. CodeGraph and Gortex remain opt-in. Workspace, model, and
   router-configuration directories are host-visible under `.indigo/` unless
   their paths are overridden.
-- `compose.isolated.yaml` replaces those three bind mounts with Docker-managed
-  volumes. `compose.cpu.yaml` removes the NVIDIA GPU reservation. The overrides
+- `compose/isolated.yaml` replaces those three bind mounts with Docker-managed
+  volumes. `compose/cpu.yaml` removes the NVIDIA GPU reservation. The overrides
   are composable.
 
 The default modes use the same image. `INDIGO_ENABLE_INFERENCE`,

@@ -1,7 +1,7 @@
 ---
 type: Plan
-title: Use local models on one or three GB10 hosts
-description: Qualify one self-contained HP GB10 ARM64 development host or three independent model endpoints with a workspace-local INDIGO gateway, measured limits, and recoverable operations.
+title: Use local models on one or three ARM64 GPU hosts
+description: Qualify one self-contained ARM64 development host or three independent model endpoints with a workspace-local INDIGO gateway, measured limits, and recoverable operations.
 created: "2026-11-29"
 updated: "2026-11-29"
 difficulty: high
@@ -13,11 +13,11 @@ execution: phased
 phase_budget_hours: 5
 ---
 
-# Use local models on one or three GB10 hosts
+# Use local models on one or three ARM64 GPU hosts
 
 ## Current evidence
 
-Reviewed 2026-11-29 against checkout `6814f0f` and the current README roadmap. The user identifies all three computers as HP Nano systems with NVIDIA Spark internals. Actual installed resources, operating systems, free storage, model directories, and network connectivity require inventory. This review inspected repository evidence and did not connect to the three hosts.
+Reviewed 2026-11-29 against checkout `6814f0f` and the current README roadmap. The user identifies all three computers as compatible ARM64 GPU development systems. Actual installed resources, operating systems, free storage, model directories, and network connectivity require inventory. This review inspected repository evidence and did not connect to the three hosts.
 
 Dante already has recorded Linux ARM64 CPU and CUDA image acceptance, a routed 20B completion, and a GPU compute-process observation. Its approved GGUF files are GPT-OSS 20B Q4_K_M (11,624,759,488 bytes) and GPT-OSS 120B MXFP4 (63,387,346,208 bytes). The 120B file has a recorded hash but remains unqualified for serving. Vergil and Sparda model paths, installed software, and runtime behavior remain unverified. [Platform evidence](../docs/platform-support.md) and [approved fixture paths and hashes](../docs/inference-validation.md) are the baseline.
 
@@ -29,12 +29,12 @@ Upstream documents qualified peer IDs and explicit model lists. Validate the pro
 
 ## One-computer path
 
-Choose any one of Dante, Vergil, or Sparda and complete SGL-01 through SGL-03 independently of the fleet phases. The selected Nano runs the native ARM64 CUDA INDIGO image, local model files, router, OpenCode, development checkout, and selected MCP services. Direct terminal use, SSH, or the browser IDE provides access to that one computer.
+Choose any one of Dante, Vergil, or Sparda and complete SGL-01 through SGL-03 independently of the fleet phases. The selected inference host runs the native ARM64 CUDA INDIGO image, local model files, router, OpenCode, development checkout, and selected MCP services. Direct terminal use, SSH, or the browser IDE provides access to that one computer.
 
 ```mermaid
 flowchart LR
     Agent[OpenCode] --> Router[Local INDIGO router]
-    Router --> Model[Selected local GGUF on GB10]
+    Router --> Model[Selected local GGUF on ARM64 GPU]
     Agent --> Tools[Local workspace MCP services]
 ```
 
@@ -55,9 +55,9 @@ flowchart LR
     Gateway --> Sparda[Sparda INDIGO and local GGUF files]
 ```
 
-The client uses `http://127.0.0.1:10732/v1` on its development host. Its router forwards inference over the private network to a model-serving INDIGO instance on each Nano. Each Nano owns its local model files and GPU lifecycle. Each developer workspace keeps its own MCP services and working tree. Model-generated tool calls return to the workspace's agent, which executes approved tools against that workspace. Tool results sent back to the selected model travel to its Nano.
+The client uses `http://127.0.0.1:10732/v1` on its development host. Its router forwards inference over the private network to a model-serving INDIGO instance on each inference host. Each inference host owns its local model files and GPU lifecycle. Each developer workspace keeps its own MCP services and working tree. Model-generated tool calls return to the workspace's agent, which executes approved tools against that workspace. Tool results sent back to the selected model travel to its inference host.
 
-Use a CUDA-free CPU image for the workspace gateway where GPU inference is entirely remote. Use the native ARM64 CUDA image on all three Nano servers. Reuse a verified ARM64 image digest across the three machines after compatibility checks. The existing minimal preset disables auxiliary MCP services but retains Notebook base services, so include their memory cost in host measurements.
+Use a CUDA-free CPU image for the workspace gateway where GPU inference is entirely remote. Use the native ARM64 CUDA image on all three inference servers. Reuse a verified ARM64 image digest across the three machines after compatibility checks. The existing minimal preset disables auxiliary MCP services but retains Notebook base services, so include their memory cost in host measurements.
 
 All three host routers serve their local models. Only workspace gateways aggregate peers. This gives every workspace access to all hosts and allows direct use of a surviving host during gateway maintenance.
 
@@ -83,16 +83,16 @@ These are starting assignments. Final defaults follow quality and latency result
 ## Boundaries and decisions
 
 - Start with independent per-host inference and explicit model selection. Each request goes to one qualified host/model route. Benchmark three simultaneous workloads to demonstrate aggregate capacity.
-- Distributed model execution across GB10 hosts is a separate possible follow-up. It needs a measured ConnectX-7 topology, compatible runtime, checkpoint format, and a workload that benefits. The current plan's memory budgets apply separately to each host. [NVIDIA multi-Spark networking](https://build.nvidia.com/spark/connect-multiple-sparks)
+- Distributed model execution across GPU hosts is a separate possible follow-up. It needs a measured high-speed network topology, compatible runtime, checkpoint format, and a workload that benefits. The current plan's memory budgets apply separately to each host.
 - Reuse llama-swap peers, local GGUF mounts, image targets, startup preservation, and the fixed internal port 10732. Introduce a `fleet` router mode and dedicated fleet state so users can opt into aggregation.
 - Reuse existing weights. Each host mounts its model directory read-only. Record the exact artifact selected for each role. Keep endpoints usable individually while adding the workspace gateway.
 - Keep client selection explicit initially. Any later shared alias, replica selection, or automatic failover needs a version-277 capability check, identical-contract policy, and failure tests before introduction. Failed streaming responses surface an error so the user can choose a healthy route. Agent tool execution is not automatically replayed.
 - Qualify structured tool calls using the actual pinned llama.cpp server and each checkpoint. Record reasoning-channel handling, streamed tool-call assembly, tool IDs, and tool-result continuation. A simple `READY` response establishes the first gate only.
-- Register only passing models in OpenCode. Gortex, CodeGraph, and filesystem MCP operate on the developer's workspace. Enabling those tools on a Nano requires a separate intentional workspace configuration.
+- Register only passing models in OpenCode. Gortex, CodeGraph, and filesystem MCP operate on the developer's workspace. Enabling those tools on an inference host requires a separate intentional workspace configuration.
 
 ## Dependencies
 
-The one-computer path needs read access, local model files, and permission for test-owned runtime resources on the selected Nano. SGL-01 has no prerequisite involving the other hosts or the fleet gateway. SGL-02 and SGL-03 follow in order. Reuse its durable evidence during fleet inventory and host qualification where the artifact, image, and configuration still match.
+The one-computer path needs read access, local model files, and permission for test-owned runtime resources on the selected inference host. SGL-01 has no prerequisite involving the other hosts or the fleet gateway. SGL-02 and SGL-03 follow in order. Reuse its durable evidence during fleet inventory and host qualification where the artifact, image, and configuration still match.
 
 Inventory needs read access to all three hosts and their model roots. Qualification needs permission for test-owned containers, ports, GPU use, and image storage. Private connectivity and credentials must be available before cross-host acceptance. Downloads, image transfers, and host availability are prerequisites outside active phase time. TST-03, EFF-03, and Uzu qualification can continue independently when their own prerequisites are met.
 
@@ -107,7 +107,7 @@ Inventory needs read access to all three hosts and their model roots. Qualificat
 
 ### Three computers
 
-- Every Nano has at least one local model with a recorded hash, ARM64 image/backend identity, passing routed completion, streaming, GPU-use evidence, and shutdown/restart test.
+- Every inference host has at least one local model with a recorded hash, ARM64 image/backend identity, passing routed completion, streaming, GPU-use evidence, and shutdown/restart test.
 - The workspace endpoint lists and serves qualified models from all three hosts; each response can be traced to its selected host and artifact.
 - At least one qualified tool-capable model completes an OpenCode task using a workspace-local MCP tool and a final answer incorporating its result. Verify tool contracts per additional model before marking it tool-capable.
 - Three concurrent requests, one per host, pass with bounded latency and measured memory. Overload on one host and removal of one peer leave healthy peers usable.
@@ -129,7 +129,7 @@ Use a small coding task with an independently checkable result, a structured too
 - Status: ready
 - Budget: 5 active hours maximum
 - Prerequisites: access to any one of Dante, Vergil, or Sparda and a suitable existing local GGUF
-- Exact write set: test-owned INDIGO service and persistent model/router/workspace mounts on the selected Nano; `docs/local-model-single-host.md`
+- Exact write set: test-owned INDIGO service and persistent model/router/workspace mounts on the selected inference host; `docs/local-model-single-host.md`
 - Primary integration lock: single-host-runtime
 - Outcome: Inventory the selected machine and local artifacts, record a native ARM64 image digest, and establish one baseline model using the existing CUDA deployment. Include an explicit memory budget for local development services.
 - Focused validation: Existing image and runtime smoke checks, verified GGUF hash, real completion and stream, GPU offload, selected service health, shutdown, and restart preservation. Record exact launch commands and artifact paths.
@@ -140,7 +140,7 @@ Use a small coding task with an independently checkable result, a structured too
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: SGL-01; a qualified tool-capable model and at least two suitable local artifacts for model-switch validation
-- Exact write set: `config/llama-swap/single-host.example.yaml`, `config/agents/opencode.single-host.example.json`, `docs/local-model-single-host.md`; test-owned persistent configuration on the selected Nano
+- Exact write set: `config/llama-swap/single-host.example.yaml`, `config/agents/opencode.single-host.example.json`, `docs/local-model-single-host.md`; test-owned persistent configuration on the selected inference host
 - Primary integration lock: single-host-model-selection
 - Outcome: Provide operator-managed local model and client examples with explicit default selection, one model loaded at a time, and workspace-local MCP entries. Document installing examples into persistent state while preserving existing user configuration.
 - Focused validation: Pinned router schema, IDs from model discovery, explicit client model switching, GPU memory reclamation, cold loads, cancellation, restart persistence, and an actual MCP tool-call/result task. Verify both models independently before advertising them.
@@ -151,7 +151,7 @@ Use a small coding task with an independently checkable result, a structured too
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: SGL-02 and a maintenance window for the test-owned local service
-- Exact write set: `docs/local-model-single-host.md`, `README.md`, `docs/platform-support.md`, `.wiki/local-model-fleet.md`, `.wiki/index.md`, `.wiki/plan-network.md`, `.wiki/parallel-execution.md`; test-owned service on the selected Nano
+- Exact write set: `docs/local-model-single-host.md`, `README.md`, `docs/platform-support.md`, `.wiki/local-model-fleet.md`, `.wiki/index.md`, `.wiki/plan-network.md`, `.wiki/parallel-execution.md`; test-owned service on the selected inference host
 - Primary integration lock: single-host-acceptance
 - Outcome: Publish measured defaults and context/concurrency limits, model-switch latency, resource headroom, batch scheduling guidance, and local recovery commands. Close the one-computer path independently while preserving remaining fleet work.
 - Focused validation: Three warm samples per selected task/model, cold-load and switch trials, one/two request behavior, stream cancellation, overload, service restart, and fresh-client onboarding with a workspace MCP task. Record task correctness and peak memory.
@@ -217,7 +217,7 @@ Use a small coding task with an independently checkable result, a structured too
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: FLT-02, FLT-03, FLT-04; verified version-277 peer schema and private transport
-- Exact write set: `config/llama-swap/fleet.example.yaml`, `compose.fleet.yaml`, `docs/local-model-fleet.md`
+- Exact write set: `config/llama-swap/fleet.example.yaml`, `compose/fleet.yaml`, `docs/local-model-fleet.md`
 - Primary integration lock: fleet-gateway
 - Outcome: Add an opt-in CPU gateway overlay with testable explicit peers/model IDs and isolated router state. An operator-managed fleet config works with the current image before first-run seeding automation lands. Publish the local endpoint on loopback and use each host's qualified transport/address.
 - Focused validation: Compose rendering, actual container-to-host connectivity, three model listings and routed requests, duplicate model IDs on separate peers, credential failure, gateway restart, and one peer stopped while the remaining two serve requests.
@@ -228,7 +228,7 @@ Use a small coding task with an independently checkable result, a structured too
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: FLT-05 and a verified complete tool-call/result contract on at least one model
-- Exact write set: `config/agents/opencode.fleet.json`, `rootfs/etc/cont-init.d/20-indigo-agent-config`, `Dockerfile`, `compose.fleet.yaml`, `tests/agent-defaults.sh`, `tests/config-seeding.sh`, `docs/local-model-fleet.md`
+- Exact write set: `config/agents/opencode.fleet.json`, `rootfs/etc/cont-init.d/20-indigo-agent-config`, `Dockerfile`, `compose/fleet.yaml`, `tests/agent-defaults.sh`, `tests/config-seeding.sh`, `docs/local-model-fleet.md`
 - Primary integration lock: router-config-seeding
 - Outcome: Add opt-in fleet-mode seeding with dedicated router/client state, qualified OpenCode model entries, explicit default selection, and workspace-local MCP entries. Ship the templates in both image targets and preserve user-owned configuration during restart and concurrent first startup.
 - Focused validation: Existing seeding/default tests plus regression cases for fleet first boot, two simultaneous seeders, preserved existing config, malformed mode/config, optional MCP flags, and mode switching. Verify default OpenCode selection and an actual workspace MCP tool-result round trip through a fleet model.
@@ -253,7 +253,7 @@ Use a small coding task with an independently checkable result, a structured too
 - Exact write set: test-owned services on Dante, Vergil, Sparda, and the workspace gateway; `docs/local-model-fleet-operations.md`
 - Primary integration lock: fleet-operations
 - Outcome: Establish bounded overload/failure behavior, per-host recovery, and a manual route-switch procedure with model identity visible to the user. Record request/host/model correlation and practical memory/queue alerts using existing service logs and host tools.
-- Focused validation: Stop one test-owned endpoint, cancel a stream, exceed the chosen concurrency, interrupt a private transport, restart gateway and host services, and verify healthy-host availability and persisted hashes/config. Validate one Nano reboot/recovery at a time with host-owner authorization and confirm rollback to the previous config/image.
+- Focused validation: Stop one test-owned endpoint, cancel a stream, exceed the chosen concurrency, interrupt a private transport, restart gateway and host services, and verify healthy-host availability and persisted hashes/config. Validate one inference host reboot/recovery at a time with host-owner authorization and confirm rollback to the previous config/image.
 - Handoff: Publish tested operational commands, expected errors/timeouts, and known limits. Create a new bounded phase for any unresolved recovery defect.
 
 ## FLT-09 — Close fleet acceptance and reconcile the portfolio
@@ -264,5 +264,5 @@ Use a small coding task with an independently checkable result, a structured too
 - Exact write set: `docs/local-model-fleet.md`, `docs/getting-started.md`, `docs/platform-support.md`, `.wiki/local-model-fleet.md`, `.wiki/index.md`, `.wiki/plan-network.md`, `.wiki/parallel-execution.md`
 - Primary integration lock: planning-portfolio
 - Outcome: Verify onboarding from a fresh client state, publish final host/model/capability/limit tables and evidence links, and retire this plan when all gates pass.
-- Focused validation: Follow documented commands from Windows PowerShell with the CPU gateway image, serve one request on every Nano, switch models, complete the workspace MCP task, and run wiki validation plus whitespace checks. Compare the final architecture with the measured evidence.
+- Focused validation: Follow documented commands from Windows PowerShell with the CPU gateway image, serve one request on every inference host, switch models, complete the workspace MCP task, and run wiki validation plus whitespace checks. Compare the final architecture with the measured evidence.
 - Handoff: Keep remaining fleet work as explicit bounded phases if acceptance is incomplete. Maintain TST-03 as its separate CPU CI outcome; inventory may identify a suitable runner host without coupling fleet serving to CI registration.

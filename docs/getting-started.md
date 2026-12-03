@@ -188,7 +188,7 @@ The first-run MCP entries follow the services selected at that time:
 - CodeGraph and Gortex are installed but disabled by default. Set either or
   both `INDIGO_ENABLE_CODEGRAPH=1` and `INDIGO_ENABLE_GORTEX=1` in `.env` to
   enable the corresponding MCP service;
-- `compose.minimal.yaml` and the lean direct-image command disable them;
+- `compose/minimal.yaml` and the lean direct-image command disable them;
 - changing modes later does not rewrite an existing OpenCode file.
 
 CodeGraph builds an index for the selected project on initialization, for
@@ -223,7 +223,7 @@ before deleting state or changing an existing first-run configuration.
 Use the same model steps, then start only inference and Notebook base services:
 
 ```shell
-docker compose -f compose.yaml -f compose.minimal.yaml up --detach
+docker compose -f compose.yaml -f compose/minimal.yaml up --detach
 ```
 
 The minimal preset uses one inference slot, an 8,192-token context, a 512-token

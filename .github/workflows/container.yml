@@ -127,19 +127,19 @@ jobs:
         shell: pwsh
         run: |
           docker compose config --quiet
-          docker compose -f compose.yaml -f compose.cpu.yaml config --quiet
-          docker compose -f compose.yaml -f compose.isolated.yaml config --quiet
-          docker compose -f compose.yaml -f compose.cpu.yaml `
-            -f compose.isolated.yaml config --quiet
-          docker compose -f compose.yaml -f compose.minimal.yaml config --quiet
-          docker compose -f compose.yaml -f compose.cpu.yaml `
-            -f compose.isolated.yaml -f compose.minimal.yaml config --quiet
-          $cpu = docker compose -f compose.yaml -f compose.cpu.yaml config
+          docker compose -f compose.yaml -f compose/cpu.yaml config --quiet
+          docker compose -f compose.yaml -f compose/isolated.yaml config --quiet
+          docker compose -f compose.yaml -f compose/cpu.yaml `
+            -f compose/isolated.yaml config --quiet
+          docker compose -f compose.yaml -f compose/minimal.yaml config --quiet
+          docker compose -f compose.yaml -f compose/cpu.yaml `
+            -f compose/isolated.yaml -f compose/minimal.yaml config --quiet
+          $cpu = docker compose -f compose.yaml -f compose/cpu.yaml config
           if ($cpu -match '(?m)^    gpus:') {
             throw 'CPU mode still contains a GPU reservation'
           }
           $isolated = docker compose -f compose.yaml `
-            -f compose.isolated.yaml config
+            -f compose/isolated.yaml config
           if ($isolated -match '(?m)^      - type: bind$') {
             throw 'Isolated mode still contains a host bind mount'
           }

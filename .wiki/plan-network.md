@@ -9,9 +9,9 @@ Reviewed 2026-11-29 UTC. See the [portfolio index](index.md) and [execution lane
 - TST-04: CI-pinned shfmt 3.11.0 and repository shell validation tools
 - TST-03: Register a Linux ARM64 runner with Docker, the `indigo-inference` label, and the approved fixture at the workflow-selected path. API currently returns zero runners and zero inference runs.
 
-## [Use local models on one or three GB10 hosts](local-model-fleet.md)
+## [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md)
 
-- SGL-01: Access to any one Nano and a suitable existing local GGUF
+- SGL-01: Access to any one inference host and a suitable existing local GGUF
 - SGL-02: SGL-01; a tool-capable model and two suitable local artifacts for model-switch validation
 - SGL-03: SGL-02; maintenance window for the test-owned local service
 

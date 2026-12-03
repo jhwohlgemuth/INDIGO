@@ -73,7 +73,7 @@ Use the focused checks in each phase and only test-owned model/process/container
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: UZU-02
-- Exact write set: `config/llama-swap/uzu.yaml`, `config/agents/opencode.uzu.json`, `compose.uzu.yaml`, `Dockerfile`, `rootfs/etc/cont-init.d/20-indigo-agent-config`, `tests/config-seeding.sh`
+- Exact write set: `config/llama-swap/uzu.yaml`, `config/agents/opencode.uzu.json`, `compose/uzu.yaml`, `Dockerfile`, `rootfs/etc/cont-init.d/20-indigo-agent-config`, `tests/config-seeding.sh`
 - Primary integration lock: router-config-seeding
 - Outcome: Add `INDIGO_ROUTER_MODE=uzu` with a dedicated peer, stable client alias, ARM64 CPU image selection, and separate router/OpenCode state selected by `INDIGO_UZU_SWAP_CONFIG_PATH`. Preserve existing user-managed files on restart and leave default/MLX paths unchanged.
 - Focused validation: Render base plus Uzu Compose; fixture-test first-run config, restart without overwrite, mode-specific volume selection and peer port interpolation. With the Uzu host service running, confirm the router lists `uzu/default_model` and forwards a simple completion to the loaded model.

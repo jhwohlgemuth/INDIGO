@@ -4,45 +4,34 @@
 # and instance identity; the Makefile defines no fallbacks for those values.
 # ENV_FILE selects an instance environment created by scripts/new.sh,
 # for example: make up ENV_FILE=.env.two
-ENV_FILE ?=
 include .env
 ifneq ($(ENV_FILE),)
 include $(ENV_FILE)
 endif
 
-.PHONY: prepare format check check-env lint book book-write build image-smoke runtime-smoke push compose-build up up-cpu up-isolated up-mlx down down-mlx mlx-setup mlx-model mlx-model-download mlx-model-check mlx-model-self-test mlx-status restart logs ps filesystem rust instance start run stop rm exec
+.PHONY: book book-write build check check-env compose-build down down-mlx exec filesystem format help image-smoke instance lint logs mlx-model mlx-model-check mlx-model-download mlx-model-self-test mlx-setup mlx-status prepare ps push restart rm run runtime-smoke rust start stop up up-cpu up-isolated up-mlx
+.DEFAULT_GOAL := help
 
-COMPOSE ?= docker compose
-YAMLLINT ?= yamllint
-MDBOOK ?= mdbook
-COMPOSE_ARGS ?= -f ./compose.yaml $(if $(ENV_FILE),--env-file $(ENV_FILE),)
-DOCKER_FILES := ./Dockerfile $(wildcard ./containers/*/Dockerfile)
-SHELL_FILES := $(wildcard ./scripts/*.sh) $(wildcard ./rootfs/etc/cont-init.d/*) $(wildcard ./rootfs/etc/services.d/*/*) $(wildcard ./rootfs/opt/*/bin/*) $(wildcard ./tests/*.sh)
-TEST_FILES := $(wildcard ./tests/*.sh)
-YAML_FILES := $(wildcard ./config/*/*.yaml) $(wildcard ./.github/workflows/*.yml ./.github/workflows/*.yaml) $(wildcard ./.gitlab-ci.yml) $(wildcard ./compose*.yaml)
-FORMAT_FILES := ./.shellcheckrc $(SHELL_FILES) $(YAML_FILES)
+## Build the documentation.
+book:
+	@$(MDBOOK) build docs
 
-CONTAINER ?= $(INDIGO_HOSTNAME)
-IMAGE_REF ?= ${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}
-INDIGO_HOME ?= /home/nonroot
-GPU ?= 1
-GPU_ARGS = $(if $(filter 0,$(GPU)),,--gpus all)
-INDIGO_LLAMA_BACKEND ?= cuda
-INDIGO_LLAMA_BUILD_JOBS ?= 2
-MLX_MODEL_REPO ?= mlx-community/gpt-oss-20b-MXFP4-Q8
-MLX_MODEL_DIR ?= $(CURDIR)/.indigo/models/$(notdir $(MLX_MODEL_REPO))
-MLX_MODEL ?= $(MLX_MODEL_DIR)
-MLX_STATE_DIR = $(or $(INDIGO_MLX_STATE_DIR),$(CURDIR)/.indigo/mlx)
-export MLX_MODEL
-export INDIGO_MLX_PORT
-export INDIGO_MLX_INSTANCE = $(or $(COMPOSE_PROJECT_NAME),indigo)
+## Serve the documentation for local editing.
+book-write:
+	@$(MDBOOK) serve docs
 
-prepare: format lint check
+## Build the Indigo image.
+build:
+	@docker build \
+		--build-arg NOTEBOOK_VERSION="${NOTEBOOK_VERSION}" \
+		--build-arg NOTEBOOK_DIGEST="${NOTEBOOK_DIGEST}" \
+		--build-arg INDIGO_LLAMA_BACKEND="$(INDIGO_LLAMA_BACKEND)" \
+		--build-arg INDIGO_LLAMA_BUILD_JOBS="$(INDIGO_LLAMA_BUILD_JOBS)" \
+		--tag "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}" \
+		--tag "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:latest" \
+		.
 
-format:
-	@dos2unix --quiet $(FORMAT_FILES)
-	@shfmt --write $(SHELL_FILES)
-
+## Run formatting, lint, environment, and test checks.
 check:
 	@shfmt --diff $(SHELL_FILES)
 	@shellcheck $(SHELL_FILES)
@@ -50,104 +39,110 @@ check:
 	@set -e; for test in $(TEST_FILES); do bash "$$test"; done
 	@$(MAKE) mlx-model-self-test
 
+## Validate the selected environment file.
 check-env:
 	@./scripts/check.sh $(ENV_FILE)
 
-lint:
-	@hadolint $(DOCKER_FILES)
-	@$(YAMLLINT) $(YAML_FILES)
-	@$(COMPOSE) $(COMPOSE_ARGS) config --quiet
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.cpu.yaml config --quiet
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.isolated.yaml config --quiet
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.cpu.yaml -f ./compose.isolated.yaml config --quiet
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.minimal.yaml config --quiet
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.cpu.yaml -f ./compose.isolated.yaml -f ./compose.minimal.yaml config --quiet
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.mlx.yaml config --quiet
-
-book:
-	@$(MDBOOK) build docs
-
-book-write:
-	@$(MDBOOK) serve docs
-
+## Build the Compose services.
 compose-build:
 	@$(COMPOSE) $(COMPOSE_ARGS) build
 
-up:
-	@$(COMPOSE) $(COMPOSE_ARGS) up --detach
-
-up-cpu:
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.cpu.yaml up --detach
-
-up-isolated:
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.isolated.yaml up --detach
-
-mlx-setup:
-	@./scripts/mlx-host.sh setup
-
-mlx-model: mlx-model-download
-	@python3 ./scripts/mlx-model-check.py "$(MLX_MODEL_DIR)"
-
-mlx-model-download:
-	@if [ ! -x "$(MLX_STATE_DIR)/venv/bin/hf" ] || [ ! -x "$(MLX_STATE_DIR)/venv/bin/mlx_lm.server" ]; then $(MAKE) mlx-setup; fi
-	@"$(MLX_STATE_DIR)/venv/bin/hf" download "$(MLX_MODEL_REPO)" --local-dir "$(MLX_MODEL_DIR)"
-
-mlx-model-check:
-	@python3 ./scripts/mlx-model-check.py "$(MLX_MODEL)"
-
-mlx-model-self-test:
-	@python3 -m unittest discover -s tests -p 'test_mlx_model.py'
-
-up-mlx:
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.mlx.yaml build
-	@./scripts/mlx-host.sh start
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.mlx.yaml up --no-build --detach
-
-mlx-status:
-	@./scripts/mlx-host.sh status
-
-down-mlx:
-	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose.mlx.yaml down
-	@./scripts/mlx-host.sh stop
-
+## Stop and remove the Compose stack.
 down:
 	@$(COMPOSE) $(COMPOSE_ARGS) down
 
-restart:
-	@$(COMPOSE) $(COMPOSE_ARGS) restart
+## Stop the MLX host service and remove its Compose stack.
+down-mlx:
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/mlx.yaml down
+	@./scripts/mlx-host.sh stop
 
-logs:
-	@$(COMPOSE) $(COMPOSE_ARGS) logs --follow
+## Run CMD in the Indigo Compose service.
+exec:
+	@$(COMPOSE) $(COMPOSE_ARGS) exec indigo $(CMD)
 
-ps:
-	@$(COMPOSE) $(COMPOSE_ARGS) ps
-
+## Start the full stack with the Filesystem MCP service.
 filesystem:
 	@echo "Filesystem MCP is part of the full Indigo stack; starting Indigo."
 	@$(COMPOSE) $(COMPOSE_ARGS) up --detach --build indigo
 
-rust:
-	@echo "Rust Analyzer MCP is part of the full Indigo stack; starting Indigo."
-	@$(COMPOSE) $(COMPOSE_ARGS) up --detach --build indigo
+## Format shell scripts and normalize configured files.
+format:
+	@dos2unix --quiet $(FORMAT_FILES)
+	@shfmt --write $(SHELL_FILES)
 
+## Show available tasks.
+help:
+	@"$(AWK)" '/^## / { description = substr($$0, 4); next } /^[a-z][a-z0-9-]*:/ && description != "" { split($$0, parts, ":"); printf "  %-20s %s\n", parts[1], description; description = "" }' "$(firstword $(MAKEFILE_LIST))"
+
+## Run smoke checks against the published image.
+image-smoke:
+	@docker run --rm --entrypoint /bin/bash "$(IMAGE_REF)" \
+		-c 'test -x /healthcheck && test -x /home/linuxbrew/.linuxbrew/bin/llama-swap && command -v llama-server && command -v codegraph && command -v gortex && codegraph version && gortex version && test -r /etc/indigo/defaults/llama-swap.yaml && test -r /usr/share/doc/indigo/THIRD_PARTY_NOTICES.md'
+
+## Create a new Indigo instance environment.
 instance:
 	@./scripts/new.sh $(NAME) $(OFFSET) $(FORCE)
 
-# Start the published image with nothing configured: no published ports, no
-# volumes, no .env edits. Inference and the notebook services use the image
-# defaults and are reachable inside the container only. Optional Indigo
-# services stay off. Use run for host publishing.
-start:
-	@docker run \
-		--detach \
-		--interactive \
-		--tty \
-		--name "$(CONTAINER)" \
-		--hostname "$(CONTAINER)" \
-		$(GPU_ARGS) \
-		--restart unless-stopped \
-		--shm-size "$(INDIGO_SHM_SIZE)" \
-		"$(IMAGE_REF)"
+## Lint images, YAML, and Compose configurations.
+lint:
+	@hadolint $(DOCKER_FILES)
+	@$(YAMLLINT) $(YAML_FILES)
+	@$(COMPOSE) $(COMPOSE_ARGS) config --quiet
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/cpu.yaml config --quiet
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/isolated.yaml config --quiet
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/cpu.yaml -f ./compose/isolated.yaml config --quiet
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/minimal.yaml config --quiet
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/cpu.yaml -f ./compose/isolated.yaml -f ./compose/minimal.yaml config --quiet
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/mlx.yaml config --quiet
+
+## Follow the Compose service logs.
+logs:
+	@$(COMPOSE) $(COMPOSE_ARGS) logs --follow
+
+## Download and validate the configured MLX model.
+mlx-model: mlx-model-download
+	@python3 ./scripts/mlx-model-check.py "$(MLX_MODEL_DIR)"
+
+## Validate an existing MLX model.
+mlx-model-check:
+	@python3 ./scripts/mlx-model-check.py "$(MLX_MODEL)"
+
+## Download the configured MLX model.
+mlx-model-download:
+	@if [ ! -x "$(MLX_STATE_DIR)/venv/bin/hf" ] || [ ! -x "$(MLX_STATE_DIR)/venv/bin/mlx_lm.server" ]; then $(MAKE) mlx-setup; fi
+	@"$(MLX_STATE_DIR)/venv/bin/hf" download "$(MLX_MODEL_REPO)" --local-dir "$(MLX_MODEL_DIR)"
+
+## Run the MLX model validation unit tests.
+mlx-model-self-test:
+	@python3 -m unittest discover -s tests -p 'test_mlx_model.py'
+
+## Set up the MLX host environment.
+mlx-setup:
+	@./scripts/mlx-host.sh setup
+
+## Show the MLX host service status.
+mlx-status:
+	@./scripts/mlx-host.sh status
+
+## [DEFAULT] Format, lint, and check the repository.
+prepare: format lint check
+
+## List the Compose services.
+ps:
+	@$(COMPOSE) $(COMPOSE_ARGS) ps
+
+## Push versioned and latest image tags.
+push:
+	@docker push "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}"
+	@docker push "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:latest"
+
+## Restart the Compose services.
+restart:
+	@$(COMPOSE) $(COMPOSE_ARGS) restart
+
+## Stop and remove the standalone container.
+rm: stop
+	@docker rm "$(CONTAINER)"
 
 # Run the published image without Compose or this repository, publishing the
 # ports and mounting the volumes declared in .env. Established optional Indigo
@@ -155,6 +150,7 @@ start:
 # --interactive and --tty are
 # required: the image's default command is an interactive zsh, which exits at
 # once without a TTY and turns the container into a restart loop.
+## Run the published image with host publishing and volumes.
 run:
 	@docker run \
 		--detach \
@@ -196,32 +192,76 @@ run:
 		--volume "$(CONTAINER)-cargo-cache:$(INDIGO_HOME)/.cargo" \
 		"$(IMAGE_REF)"
 
-stop:
-	@docker stop "$(CONTAINER)"
-
-rm: stop
-	@docker rm "$(CONTAINER)"
-
-exec:
-	@$(COMPOSE) $(COMPOSE_ARGS) exec indigo $(CMD)
-
-build:
-	@docker build \
-		--build-arg NOTEBOOK_VERSION="${NOTEBOOK_VERSION}" \
-		--build-arg NOTEBOOK_DIGEST="${NOTEBOOK_DIGEST}" \
-		--build-arg INDIGO_LLAMA_BACKEND="$(INDIGO_LLAMA_BACKEND)" \
-		--build-arg INDIGO_LLAMA_BUILD_JOBS="$(INDIGO_LLAMA_BUILD_JOBS)" \
-		--tag "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}" \
-		--tag "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:latest" \
-		.
-
-image-smoke:
-	@docker run --rm --entrypoint /bin/bash "$(IMAGE_REF)" \
-		-c 'test -x /healthcheck && test -x /home/linuxbrew/.linuxbrew/bin/llama-swap && command -v llama-server && command -v codegraph && command -v gortex && codegraph version && gortex version && test -r /etc/indigo/defaults/llama-swap.yaml && test -r /usr/share/doc/indigo/THIRD_PARTY_NOTICES.md'
-
+## Run runtime smoke tests against the published image.
 runtime-smoke:
 	@./scripts/runtime-smoke.sh "$(IMAGE_REF)"
 
-push:
-	@docker push "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}"
-	@docker push "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:latest"
+## Start the full stack with the Rust Analyzer MCP service.
+rust:
+	@echo "Rust Analyzer MCP is part of the full Indigo stack; starting Indigo."
+	@$(COMPOSE) $(COMPOSE_ARGS) up --detach --build indigo
+
+# Start the published image with nothing configured: no published ports, no
+# volumes, no .env edits. Inference and the notebook services use the image
+# defaults and are reachable inside the container only. Optional Indigo
+# services stay off. Use run for host publishing.
+## Start the published image without host publishing or volumes.
+start:
+	@docker run \
+		--detach \
+		--interactive \
+		--tty \
+		--name "$(CONTAINER)" \
+		--hostname "$(CONTAINER)" \
+		$(GPU_ARGS) \
+		--restart unless-stopped \
+		--shm-size "$(INDIGO_SHM_SIZE)" \
+		"$(IMAGE_REF)"
+
+## Stop the standalone container.
+stop:
+	@docker stop "$(CONTAINER)"
+
+## Start the Compose stack.
+up:
+	@$(COMPOSE) $(COMPOSE_ARGS) up --detach
+
+## Start the Compose stack with CPU overrides.
+up-cpu:
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/cpu.yaml up --detach
+
+## Start the Compose stack with isolated-network overrides.
+up-isolated:
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/isolated.yaml up --detach
+
+## Build and start the MLX Compose stack and host service.
+up-mlx:
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/mlx.yaml build
+	@./scripts/mlx-host.sh start
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/mlx.yaml up --no-build --detach
+
+ENV_FILE ?=
+AWK ?= awk
+COMPOSE ?= docker compose
+YAMLLINT ?= yamllint
+MDBOOK ?= mdbook
+COMPOSE_ARGS ?= -f ./compose.yaml $(if $(ENV_FILE),--env-file $(ENV_FILE),)
+DOCKER_FILES := ./Dockerfile $(wildcard ./containers/*/Dockerfile)
+SHELL_FILES := $(wildcard ./scripts/*.sh) $(wildcard ./rootfs/etc/cont-init.d/*) $(wildcard ./rootfs/etc/services.d/*/*) $(wildcard ./rootfs/opt/*/bin/*) $(wildcard ./tests/*.sh)
+TEST_FILES := $(wildcard ./tests/*.sh)
+YAML_FILES := $(wildcard ./config/*/*.yaml) $(wildcard ./.github/workflows/*.yml ./.github/workflows/*.yaml) $(wildcard ./.gitlab-ci.yml) $(wildcard ./compose*.yaml ./compose/*.yaml)
+FORMAT_FILES := ./.shellcheckrc $(SHELL_FILES) $(YAML_FILES)
+CONTAINER ?= $(INDIGO_HOSTNAME)
+IMAGE_REF ?= ${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}
+INDIGO_HOME ?= /home/nonroot
+GPU ?= 1
+GPU_ARGS = $(if $(filter 0,$(GPU)),,--gpus all)
+INDIGO_LLAMA_BACKEND ?= cuda
+INDIGO_LLAMA_BUILD_JOBS ?= 2
+MLX_MODEL_REPO ?= mlx-community/gpt-oss-20b-MXFP4-Q8
+MLX_MODEL_DIR ?= $(CURDIR)/.indigo/models/$(notdir $(MLX_MODEL_REPO))
+MLX_MODEL ?= $(MLX_MODEL_DIR)
+MLX_STATE_DIR = $(or $(INDIGO_MLX_STATE_DIR),$(CURDIR)/.indigo/mlx)
+export MLX_MODEL
+export INDIGO_MLX_PORT
+export INDIGO_MLX_INSTANCE = $(or $(COMPOSE_PROJECT_NAME),indigo)

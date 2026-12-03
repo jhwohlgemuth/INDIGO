@@ -6,7 +6,7 @@ builds the current image with `INDIGO_LLAMA_BACKEND=cpu`, then asks its
 GGUF file read-only into a disposable container, verifies its SHA-256 before
 starting, records the image and host identity, and removes the container.
 Router health alone does not pass this check. This CPU workflow does not test
-GPU inference; a separate native GB10 result is in
+GPU inference; a separate native GPU result is in
 [platform evidence](platform-support.md).
 
 ## Approved fixtures

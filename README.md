@@ -19,6 +19,7 @@ completion, and the first OpenCode request.
 - [Troubleshooting](docs/troubleshooting.md)
 - [Platform evidence](docs/platform-support.md)
 - [Architecture and trust boundaries](ARCHITECTURE.md)
+- [Contributing and verification](.github/CONTRIBUTING.md)
 
 INDIGO does not download a GGUF model automatically. [ACORN](https://acorn.ornl.gov/cli-reference/model-workflows.html)
 owns model discovery and acquisition; INDIGO mounts the selected files and
@@ -59,14 +60,14 @@ model-serving evidence by itself.
 | Service | Purpose | Host endpoint[^ports] |
 | --- | --- | --- |
 | [llama-swap](https://github.com/mostlygeek/llama-swap) | Local OpenAI-compatible models | `http://127.0.0.1:10732/v1` |
-| code-server | Browser IDE | `https://127.0.0.1:1337` |
+| [code-server](https://github.com/coder/code-server) | Browser IDE | `https://127.0.0.1:1337` |
 | [OpenViking](https://github.com/volcengine/OpenViking) | Context database, Studio, and MCP | Container-local by default |
 | [Pinokio](https://github.com/pinokiocomputer/pinokio) | Application manager | `http://127.0.0.1:42000` |
 | Pinokio proxy | Stable ingress for dynamic web apps | `http://127.0.0.1:42080` |
-| Filesystem MCP | Workspace-scoped file operations | `http://127.0.0.1:11002/mcp` |
-| Rust Analyzer MCP | Rust diagnostics and navigation | `http://127.0.0.1:11003/mcp` |
-| CodeGraph MCP | Per-project code structure and call-flow queries | `http://127.0.0.1:11004/mcp` (opt-in) |
-| Gortex MCP | Multi-repository code graph and impact analysis | `http://127.0.0.1:11005/mcp` (opt-in) |
+| Filesystem (MCP) | Workspace-scoped file operations | `http://127.0.0.1:11002/mcp` |
+| Rust Analyzer (MCP) | Rust diagnostics and navigation | `http://127.0.0.1:11003/mcp` |
+| [CodeGraph](https://github.com/colbymchenry/codegraph) (MCP) | Per-project code structure and call-flow queries | `http://127.0.0.1:11004/mcp` (opt-in) |
+| [Gortex](https://github.com/zzet/gortex) (MCP) | Multi-repository code graph and impact analysis | `http://127.0.0.1:11005/mcp` (opt-in) |
 
 ## Deployment choices
 
@@ -75,14 +76,16 @@ model-serving evidence by itself.
 | Full Compose | `make up` | Starts the full stack with host-visible workspace, model, and router paths |
 | CPU launch | `make up-cpu` | Removes the GPU reservation; the current image still contains CUDA dependencies |
 | Docker-managed storage | `make up-isolated` | Replaces the workspace, model, and router bind mounts with named volumes |
-| Minimal | `docker compose -f compose.yaml -f compose.minimal.yaml up -d` | Disables optional workspace and context services |
+| Minimal | `docker compose -f compose.yaml -f compose/minimal.yaml up -d` | Disables optional workspace and context services |
 | Apple Silicon MLX | `make up-mlx` | Runs `mlx-lm` on macOS and the ARM64 INDIGO router in Docker Desktop |
 
 The published image can also run without this repository:
 
 ```shell
-docker run -dit --name indigo --hostname indigo --gpus all \
-  --restart unless-stopped --shm-size 2gb \
+docker run -dit --name indigo --hostname indigo \
+  --gpus all \
+  --restart unless-stopped \
+  --shm-size 2gb \
   -p 127.0.0.1:10732:10732 \
   -p 127.0.0.1:1337:1337 \
   --volume indigo-models:/home/nonroot/.models \
@@ -95,10 +98,10 @@ This lean direct-image mode leaves Pinokio, OpenViking, and all MCP services
 off. On a CPU-only host, omit `--gpus all`; this changes only the
 runtime GPU request.
 
-## If you have 1 Spark
+## If you have one inference host
 
-If you have one Spark or GB10-based HP Nano, run INDIGO's native ARM64 CUDA
-image on that computer. Dante, Vergil, or Sparda can each fill this role.
+If you have one compatible ARM64 GPU development host, run INDIGO's native
+ARM64 CUDA image on that computer. Dante, Vergil, or Sparda can each fill this role.
 Keep the checkout, local GGUF files, llama-swap router, OpenCode, and selected
 MCP services together on the host. You can work directly on the machine or
 connect through SSH or the browser IDE.
@@ -106,7 +109,7 @@ connect through SSH or the browser IDE.
 ```mermaid
 flowchart LR
     Agent[OpenCode] --> Router[INDIGO llama-swap router]
-    Router --> Model[Selected local model on the GB10]
+    Router --> Model[Selected local model on the ARM64 GPU]
     Agent --> Tools[Local Gortex, CodeGraph and filesystem MCP]
 ```
 
@@ -147,11 +150,10 @@ for adding more hosts later. The
 [implementation plan](.wiki/local-model-fleet.md) includes independent
 single-computer phases and the three-computer expansion.
 
-## If you have 3 Sparks
+## If you have three inference hosts
 
-If you have three NVIDIA DGX Spark or GB10-based systems such as the HP ZGX
-Nano, you can plan an INDIGO setup that gives your development workspace
-access to models stored on all three machines. Each Spark serves its own
+If you have three compatible ARM64 GPU systems, you can plan an INDIGO setup that
+gives your development workspace access to models stored on all three machines. Each inference host serves its own
 local models, and an INDIGO router on your development machine provides one
 OpenAI-compatible endpoint for model selection.
 
@@ -163,24 +165,24 @@ seeding, and OpenCode model catalog described here are planned work.
 flowchart LR
     Agent[OpenCode] --> Router[Workspace INDIGO router]
     Agent --> Tools[Workspace Gortex, CodeGraph and filesystem MCP]
-    Router --> Interactive[Spark 1 — interactive models]
-    Router --> Reasoning[Spark 2 — larger reasoning models]
-    Router --> Throughput[Spark 3 — coding and batch models]
+    Router --> Interactive[Host 1 — interactive models]
+    Router --> Reasoning[Host 2 — larger reasoning models]
+    Router --> Throughput[Host 3 — coding and batch models]
 ```
 
 Keep your checkout and MCP tools with the development workspace. OpenCode
-sends inference requests to the selected Spark, executes approved tool calls
+sends inference requests to the selected host, executes approved tool calls
 against the workspace, and returns tool results to that model. Use a
 CUDA-free CPU image for a gateway whose inference runs remotely, and native
-ARM64 CUDA images on the Sparks.
+ARM64 CUDA images on the inference hosts.
 
 Start with these provisional roles, then adjust them using measured results:
 
 | Machine | Initial role | Model placement |
 | --- | --- | --- |
-| Spark 1 | Responsive everyday development | An existing, qualified model with good warm response latency |
-| Spark 2 | Larger reasoning and code review | The best suitable large model already available locally, qualified at bounded context and concurrency |
-| Spark 3 | Coding throughput and background jobs | An existing coding or general model, with a matching replica where available for secondary interactive use |
+| Host 1 | Responsive everyday development | An existing, qualified model with good warm response latency |
+| Host 2 | Larger reasoning and code review | The best suitable large model already available locally, qualified at bounded context and concurrency |
+| Host 3 | Coding throughput and background jobs | An existing coding or general model, with a matching replica where available for secondary interactive use |
 
 A model's weights, KV cache, runtime buffers, and operating system share each
 machine's memory budget. Verify installed resources and free memory before
@@ -195,21 +197,21 @@ external prerequisites.
 | Stage | Work | Evidence required before proceeding |
 | --- | --- | --- |
 | 1. Inventory | Record each host's architecture, GPU, driver, Docker version, memory, storage, network address, existing services, and model directories. Record model format, quantization, file sizes, SHA-256 hashes, and split-file completeness. | A verified host/model matrix and initial memory budgets |
-| 2. Qualify Spark 1 | Serve its baseline model through a persistent INDIGO endpoint using a native ARM64 CUDA image. | A real completion, streaming, GPU offload, tool-result continuation where supported, and restart preservation |
-| 3. Qualify Spark 2 | Establish a baseline endpoint, then test its selected larger model within a measured memory budget. | Successful model loading and generation, peak memory, tested context limits, and restart evidence |
-| 4. Qualify Spark 3 | Establish its coding or general inference endpoint and test concurrent requests. | Checkable task results, GPU use, and a safe concurrency limit |
+| 2. Qualify Host 1 | Serve its baseline model through a persistent INDIGO endpoint using a native ARM64 CUDA image. | A real completion, streaming, GPU offload, tool-result continuation where supported, and restart preservation |
+| 3. Qualify Host 2 | Establish a baseline endpoint, then test its selected larger model within a measured memory budget. | Successful model loading and generation, peak memory, tested context limits, and restart evidence |
+| 4. Qualify Host 3 | Establish its coding or general inference endpoint and test concurrent requests. | Checkable task results, GPU use, and a safe concurrency limit |
 | 5. Connect the router | Add explicit llama-swap peers and qualified model lists, using the peer schema supported by INDIGO's pinned version. | Requests reach every host, duplicate model names resolve correctly, and healthy peers remain usable during an outage |
 | 6. Connect OpenCode | Add fleet configuration seeding, model choices, a default model, and workspace MCP entries with dedicated persistent state. | A real OpenCode task uses a workspace tool and incorporates its result through a remote model |
 | 7. Measure placement | Compare quality, cold loads, warm latency, generation rate, memory, and concurrency using repeatable tasks. | Recorded results determine host roles, defaults, context sizes, and parallel limits |
 | 8. Test recovery | Exercise overload, stream cancellation, endpoint loss, interrupted connectivity, and service restart. | Bounded failures, working healthy peers, preserved configuration, and tested recovery and rollback commands |
-| 9. Verify onboarding | Follow the documented setup from a fresh client state and publish the final host/model/capability table. | One routed request per Spark, model switching, a workspace tool task, and reproducible launch commands |
+| 9. Verify onboarding | Follow the documented setup from a fresh client state and publish the final host/model/capability table. | One routed request per inference host, model switching, a workspace tool task, and reproducible launch commands |
 
 Host qualification can proceed independently after inventory. Connect the
 shared router after all three endpoints pass their baseline checks.
 
 Give models explicit host-qualified IDs such as
-`spark-1/gpt-oss-20b-q4km`, exposed to OpenCode as
-`indigo/spark-1/gpt-oss-20b-q4km`. Assign different IDs to different weights
+`host-1/gpt-oss-20b-q4km`, exposed to OpenCode as
+`indigo/host-1/gpt-oss-20b-q4km`. Assign different IDs to different weights
 or quantizations, and advertise capabilities only after testing them. Keep
 the workspace endpoint on loopback at `http://127.0.0.1:10732/v1`; connect
 host endpoints through authenticated private networking, using a VPN,
@@ -219,14 +221,14 @@ For performance comparisons, use identical prompts and output limits, retain
 at least three warm samples, and report medians and ranges. Include a
 checkable coding task, structured tool-call/result exchange, long-context
 retrieval with a known answer, and a review task with explicit scoring
-criteria. Run three simultaneous workloads, one on each Spark, to measure
+criteria. Run three simultaneous workloads, one on each inference host, to measure
 aggregate capacity through the workspace router.
 
 Keep host/model selection explicit during the initial rollout. Verify each
 replica's artifact and API contract before introducing shared aliases or
 automatic routing. After a failed stream, let the user select a healthy
 route and decide whether to retry a task that may already have executed tools.
-Distributed execution of one model across Sparks is a possible follow-up
+Distributed execution of one model across inference hosts is a possible follow-up
 after qualifying the interconnect, runtime, checkpoint, and workload.
 
 The [implementation plan](.wiki/local-model-fleet.md) tracks phase
@@ -290,7 +292,7 @@ outside the repository with access restricted to its owner and the container's
 
 ```shell
 OPENVIKING_AUTH_CONFIG_PATH=/absolute/private/ov.conf \
-  docker compose -f compose.yaml -f compose.openviking-host.yaml up -d
+  docker compose -f compose.yaml -f compose/openviking-host.yaml up -d
 ```
 
 The override mounts that config read-only and exposes OpenViking only on the

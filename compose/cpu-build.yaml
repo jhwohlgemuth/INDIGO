@@ -1,6 +1,6 @@
 ---
 # Build and run the CUDA-free CPU image without replacing the default GPU tag.
-# Compose with compose.yaml; compose.cpu.yaml may also be included.
+# Compose with compose.yaml; compose/cpu.yaml may also be included.
 services:
   indigo:
     image: "${REGISTRY:?}/${REGISTRY_PROJECT:?}/${IMAGE:?}:${VERSION:?}-cpu"

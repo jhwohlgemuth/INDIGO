@@ -7,18 +7,18 @@ This is a scheduling reference, not authorization to start agents or product cha
 Reviewed 2026-11-29 UTC. The [portfolio review](index.md) records evidence scope and blockers. Current hosted Linux CI fails shfmt before image build; TST-04 repairs that gate. The API reports zero registered runners and zero inference workflow runs. Historical cache reuse is verified, while EFF-03 retains cancellation validation. Host inventories remain unverified during this review.
 
 1. Start TST-04 with the pinned formatting/lint tools. Run EFF-03 after that gate passes and test-PR authorization is available.
-2. For one computer, run SGL-01 through SGL-03 on any accessible Nano. For three computers, start FLT-01 and reuse matching single-host evidence. FLT-02, FLT-03, and FLT-04 have independent host write sets. FLT-10 qualifies Vergil's larger model after its baseline. FLT-05 integrates the baseline endpoints; FLT-07 waits for the larger-model verdict.
-3. Run TST-03 when a matching runner is registered and its fixture path is verified. Coordinate Docker/memory/GPU resources when CI shares a Nano.
+2. For one computer, run SGL-01 through SGL-03 on any accessible inference host. For three computers, start FLT-01 and reuse matching single-host evidence. FLT-02, FLT-03, and FLT-04 have independent host write sets. FLT-10 qualifies Vergil's larger model after its baseline. FLT-05 integrates the baseline endpoints; FLT-07 waits for the larger-model verdict.
+3. Run TST-03 when a matching runner is registered and its fixture path is verified. Coordinate Docker/memory/GPU resources when CI shares an inference host.
 4. Run UZU-01 when its Mac, checkpoint, and source/toolchain prerequisites are available.
 
-Serialize overlapping exact writes even across distinct primary locks. SGL-01 through SGL-03 and fleet runtime phases share a selected Nano's service resources. FLT-03 and FLT-10 share Vergil. FLT-05/FLT-06 and FLT-01/SGL-02 share fleet or single-host documentation. FLT-06 and UZU-03 share Dockerfile/seeding surfaces. SGL-03, FLT-09, UZU-04/UZU-05 share README/platform documentation; portfolio reconciliation is serialized after each phase. TST-04 and EFF-03 both update durable CI evidence, so those document edits are serialized.
+Serialize overlapping exact writes even across distinct primary locks. SGL-01 through SGL-03 and fleet runtime phases share a selected inference host's service resources. FLT-03 and FLT-10 share Vergil. FLT-05/FLT-06 and FLT-01/SGL-02 share fleet or single-host documentation. FLT-06 and UZU-03 share Dockerfile/seeding surfaces. SGL-03, FLT-09, UZU-04/UZU-05 share README/platform documentation; portfolio reconciliation is serialized after each phase. TST-04 and EFF-03 both update durable CI evidence, so those document edits are serialized.
 
 The next implementation handoff for each phase is its plan's `Outcome` and `Focused validation` pair. At completion, remove that phase, update the nearest index, network and this guide, and retain durable evidence in code, tests or user documentation.
 
 | Plan and phase | Primary lock | Eligibility |
 | --- | --- | --- |
 | [TST-04](runtime-ci.md) | openviking-startup | Ready with pinned formatting/lint tools |
-| [SGL-01](local-model-fleet.md) | single-host-runtime | Ready with access to any one Nano and a local baseline GGUF |
+| [SGL-01](local-model-fleet.md) | single-host-runtime | Ready with access to any one inference host and a local baseline GGUF |
 | [SGL-02](local-model-fleet.md) | single-host-model-selection | SGL-01, tool-capable model, and two suitable local artifacts |
 | [SGL-03](local-model-fleet.md) | single-host-acceptance | SGL-02 and test-owned service maintenance window |
 | [FLT-01](local-model-fleet.md) | fleet-inventory | Ready with host and model-root read access |

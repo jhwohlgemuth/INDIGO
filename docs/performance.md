@@ -60,10 +60,10 @@ The minimal Compose preset can be rendered and started alongside the CPU and
 isolated-storage overrides:
 
 ```shell
-docker compose -f compose.yaml -f compose.cpu.yaml \
-  -f compose.isolated.yaml -f compose.minimal.yaml config --quiet
-docker compose -f compose.yaml -f compose.cpu.yaml \
-  -f compose.isolated.yaml -f compose.minimal.yaml up -d
+docker compose -f compose.yaml -f compose/cpu.yaml \
+  -f compose/isolated.yaml -f compose/minimal.yaml config --quiet
+docker compose -f compose.yaml -f compose/cpu.yaml \
+  -f compose/isolated.yaml -f compose/minimal.yaml up -d
 ```
 
 Minimal mode defaults to an 8,192-token context, a 512-token logical batch, a

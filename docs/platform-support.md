@@ -30,11 +30,11 @@ The table below separates the launch path each platform is *configured* to use f
 | Host and architecture | Configured launch path | Runtime evidence |
 | --- | --- | --- |
 | Linux x86_64 with NVIDIA | `make run` or `docker compose up` | Image build configured in CI; no recorded model-serving result |
-| Linux x86_64 without GPU | `make run GPU=0` or `compose.cpu.yaml` | GPU request removed; current image remains CUDA-based; no recorded model-serving result |
-| Linux ARM64, CPU validation on Dante | `docker build --target cpu` and `GPU=0`, or `compose.cpu-build.yaml` | CUDA-free target built; a container with no GPU device completed a routed request using the approved 20B GGUF fixture; full runtime smoke passed |
-| Linux ARM64 with NVIDIA GB10 on Dante | Default CUDA image with `--gpus all` | Native CUDA image built; llama.cpp detected `CUDA0`, a routed 20B completion returned `READY`, and `nvidia-smi` listed `llama-server` as a GPU compute process |
+| Linux x86_64 without GPU | `make run GPU=0` or `compose/cpu.yaml` | GPU request removed; current image remains CUDA-based; no recorded model-serving result |
+| Linux ARM64, CPU validation on Dante | `docker build --target cpu` and `GPU=0`, or `compose/cpu-build.yaml` | CUDA-free target built; a container with no GPU device completed a routed request using the approved 20B GGUF fixture; full runtime smoke passed |
+| Linux ARM64 with an NVIDIA GPU on Dante | Default CUDA image with `--gpus all` | Native CUDA image built; llama.cpp detected `CUDA0`, a routed 20B completion returned `READY`, and `nvidia-smi` listed `llama-server` as a GPU compute process |
 | Windows x86_64 with WSL2 and NVIDIA | Compose or standalone GPU launch | Default CUDA image built on Docker Desktop and passed full runtime smoke. Standalone and Compose launches returned routed `READY` with all 25 model layers offloaded to the RTX 4080 Laptop GPU |
-| Windows x86_64 with WSL2, CPU only | `compose.cpu.yaml` or `make run GPU=0` | Compose rendering checked in CI; user reported a successful CPU image build, image contents smoke, full runtime smoke (health, four MCP initialization and tools/list checks, shutdown), and a routed GGUF completion on 2026-11-29 |
+| Windows x86_64 with WSL2, CPU only | `compose/cpu.yaml` or `make run GPU=0` | Compose rendering checked in CI; user reported a successful CPU image build, image contents smoke, full runtime smoke (health, four MCP initialization and tools/list checks, shutdown), and a routed GGUF completion on 2026-11-29 |
 | macOS Intel, Docker Linux VM | CPU launch without `--gpus all` | No recorded runtime result |
 | macOS Apple Silicon, Docker Linux VM | `make up-mlx MLX_MODEL=...`, ARM64 CPU INDIGO image and native host MLX | Clean routed streaming, a structured tool-result round trip, default OpenCode selection, and full stop/restart preservation passed with the qualified Qwen3 checkpoint; the pinned code-server overlay and full container runtime smoke also passed on ARM64 |
 | Linux with AMD GPU | CPU launch only | No accelerated backend packaged |
@@ -89,15 +89,15 @@ docker build --target cpu --tag indigo:cpu .
 make run GPU=0 IMAGE_REF=indigo:cpu
 ```
 
-For Compose, combine `compose.yaml`, `compose.cpu.yaml`, and
-`compose.cpu-build.yaml` for a CPU build and launch. The build overlay selects
+For Compose, combine `compose.yaml`, `compose/cpu.yaml`, and
+`compose/cpu-build.yaml` for a CPU build and launch. The build overlay selects
 the `cpu` target, removes the GPU reservation, and uses a `-cpu` image tag so
 the default GPU tag is not replaced. The build overlay also works without
-`compose.cpu.yaml` because it removes the reservation itself.
+`compose/cpu.yaml` because it removes the reservation itself.
 
 ```shell
-docker compose -f compose.yaml -f compose.cpu.yaml -f compose.cpu-build.yaml build
-docker compose -f compose.yaml -f compose.cpu.yaml -f compose.cpu-build.yaml up -d
+docker compose -f compose.yaml -f compose/cpu.yaml -f compose/cpu-build.yaml build
+docker compose -f compose.yaml -f compose/cpu.yaml -f compose/cpu-build.yaml up -d
 ```
 
 The default `docker build .` and `docker compose -f compose.yaml build` select
@@ -106,7 +106,7 @@ commands also select the CPU target.
 
 ### ARM64 CPU target acceptance, 2026-11-29
 
-- Host: Dante, Linux `aarch64`, with an NVIDIA GB10 GPU (compute capability
+- Host: Dante, Linux `aarch64`, with an NVIDIA GPU (compute capability
   12.1). The CPU validation container had no GPU device or Docker GPU request.
   The `cpu` target image ID was
   `sha256:ad4eedcad81243e9e4571ebe90206c6ae26998dac3db5dc4563093cc6a15a851`.
@@ -120,7 +120,7 @@ commands also select the CPU target.
   and received routed assistant text `READY` with finish reason `stop`.
   `make image-smoke` and `make runtime-smoke` passed, including both bundled
   MCP protocol probes and shutdown. This CPU run did not test GPU serving;
-  the separate GB10 acceptance run is below.
+  the separate GPU acceptance run is below.
 - The first target build exposed a missing shared-library loader link after
   removal of the llama.cpp build tree. The build script now runs `ldconfig`
   and verifies both binaries after that tree is removed; the final image
@@ -128,7 +128,7 @@ commands also select the CPU target.
 
 ### ARM64 CUDA target acceptance, 2026-11-29
 
-- Host: Dante, Linux `aarch64`, NVIDIA GB10 (compute capability 12.1), driver
+- Host: Dante, Linux `aarch64`, NVIDIA GPU (compute capability 12.1), driver
   `580.178.04`. The host has CUDA Toolkit 13.0 at `/usr/local/cuda`.
 - The native ARM64 `cuda` target installs CUDA Toolkit 13.2 from NVIDIA's
   Debian 13 SBSA repository and produced image ID
@@ -137,7 +137,7 @@ commands also select the CPU target.
 - A disposable container with `--gpus all` and a read-only mount of the
   approved `gpt-oss-20b-Q4_K_M.gguf` verified SHA-256
   `c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f`.
-  `llama-server --list-devices` reported `CUDA0: NVIDIA GB10`; the routed
+  `llama-server --list-devices` reported `CUDA0: detected NVIDIA GPU`; the routed
   chat completion returned `READY` with finish reason `stop`, and
   `nvidia-smi --query-compute-apps` listed `llama-server`. The test container
   was stopped and removed.
@@ -176,7 +176,7 @@ x86_64 build and serving test on Windows WSL2 passed as recorded below.
   health checks, MCP initialization and `tools/list` for filesystem,
   rust-analyzer, CodeGraph, and Gortex, and shutdown.
 - Docker Compose v5.1.0 launched the same local image using `compose.yaml`,
-  `compose.isolated.yaml`, and a temporary acceptance overlay. The service
+  `compose/isolated.yaml`, and a temporary acceptance overlay. The service
   became healthy and `nvidia-smi` detected the RTX 4080 Laptop GPU. A request
   from Windows PowerShell through the published loopback port returned
   `READY` with finish reason `stop` using the same verified GGUF. The service
@@ -195,7 +195,7 @@ Router liveness does not prove model serving: the Mac acceptance run must includ
 - Host: MacBook Pro Mac16,5, Apple M4 Max, 48 GB RAM, macOS 26.7.1; Docker Engine 29.9.1, Linux arm64.
 - Image: `ghcr.io/jhwohlgemuth/indigo:0.1.4-mlx-arm64`, local image ID `sha256:4b5de771b1149aa5ac271958b04e8716c88745443fb5863200537f1e051dea34`, built from Notebook 1.0.5 multi-platform index `sha256:c3256bd1d46ffd71f6c7b95cc0da7cca1c2ddc417070f3a7622bd557838be7dd`.
 - Native server: `mlx-lm==0.32.2`; checkpoint `mlx-community/gpt-oss-20b-MXFP4-Q8`, converted by its publisher with mlx-lm 0.27.0. SHA-256 of weight shards `model-00001`/`00002`/`00003`: `57f4846924652b1b23537c6c6d6b65f64fde811e47369d4e23c5c45b4d7584a7`, `4a862a873080e489db16125877e19553b958562ff4dd0246135bc061c3293652`, `16c32bb8dbd1fa8d556815706589d6d6480d29946196cd2fe2b721d4daf84132`.
-- `make mlx-model-check`, `docker compose -f compose.yaml -f compose.mlx.yaml config --quiet`, and `make image-smoke VERSION=0.1.4-mlx-arm64` passed. `make up-mlx` started native MLX and the container router. After rebuilding against the pinned base and recreating the container, `python3 scripts/mlx-acceptance.py` passed native `/health`, native `/v1/models`, and routed `/v1/models` (`mlx/default_model`).
+- `make mlx-model-check`, `docker compose -f compose.yaml -f compose/mlx.yaml config --quiet`, and `make image-smoke VERSION=0.1.4-mlx-arm64` passed. `make up-mlx` started native MLX and the container router. After rebuilding against the pinned base and recreating the container, `python3 scripts/mlx-acceptance.py` passed native `/health`, native `/v1/models`, and routed `/v1/models` (`mlx/default_model`).
 - The routed streamed completion included raw `<|channel|>analysis` and `<|message|>` control tokens. A request for `get_temperature` produced a textual `to=functions.get_temperature` sequence in `message.content`, with no structured `tool_calls`. The tool-result round trip and OpenCode client selection therefore remain unverified. The local `mlx-lm` tokenizer parser inference has no parser match for this checkpoint's template; whether a different supported checkpoint or host-server fix resolves both output defects requires a new acceptance run.
 - `make runtime-smoke IMAGE_REF=ghcr.io/jhwohlgemuth/indigo:0.1.4-mlx-arm64` timed out: Verdaccio, Jupyter, Marimo, and the inference router passed, but code-server was unreachable. The inherited `/app/code-server/lib/node` in the pinned ARM64 image has ELF machine ID 62 (x86-64); its service log repeats `rosetta error: failed to open elf at /lib64/ld-linux-x86-64.so.2`. This is the failure repaired by the later pinned overlay recorded below.
 
