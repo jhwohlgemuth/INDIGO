@@ -53,6 +53,8 @@ exercise_service() {
     local source_dir="${repository_root}/rootfs/etc/services.d/${service}"
     local run_copy="${fixture}/${service}-run"
     local child_copy="${fixture}/${service}-child"
+    local expected_child_cwd="${PWD}"
+    local actual_child_cwd
     local port
     local -a expected_child_args=()
 
@@ -68,10 +70,12 @@ exercise_service() {
         mcp-codegraph)
             port=11004
             expected_child_args=(serve --mcp --no-telemetry)
+            expected_child_cwd="${hostile_workspace}"
             ;;
         mcp-gortex)
             port=11005
             expected_child_args=(mcp)
+            expected_child_cwd="${hostile_workspace}"
             ;;
         *)
             echo "unknown service: ${service}" >&2
@@ -107,7 +111,12 @@ exercise_service() {
         HOME="${fixture}/home" \
         env "${workspace_variable}=${hostile_workspace}" bash "${child_copy}"
     assert_nul_argv "${child_log}" "${expected_child_args[@]}"
-    [[ "$(< "${fixture}/${service}.cwd")" == "${hostile_workspace}" ]]
+    actual_child_cwd="$(< "${fixture}/${service}.cwd")"
+    if [[ "${actual_child_cwd}" != "${expected_child_cwd}" ]]; then
+        printf '%s child working directory mismatch: expected %q, got %q\n' \
+            "${service}" "${expected_child_cwd}" "${actual_child_cwd}" >&2
+        return 1
+    fi
 
     [[ -d "${hostile_workspace}" ]]
     [[ ! -e "${marker}" ]]
