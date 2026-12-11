@@ -59,13 +59,13 @@ this input, inspect the index for both Linux amd64 and arm64 manifests, update
 `tests/build-inputs.sh`, and verify `code-server --version`, ELF machine IDs,
 and `scripts/runtime-smoke.sh` on ARM64.
 
-The image expects Homebrew `hf` 2.5.0 and `llama-swap` 277. These versions
-were reviewed on 2026-11-29 against
-[`hf` v2.5.0](https://github.com/huggingface/huggingface_hub/releases/tag/v2.5.0),
-[`llama-swap` v277](https://github.com/mostlygeek/llama-swap/releases/tag/v277),
-Homebrew/core commit `c6727330b569c925b4e9f869192654cbbc987612`, and
+The image expects Homebrew `hf` 2.6.0 and `llama-swap` 281. These versions
+were reviewed on 2026-12-11 against
+[`hf` v2.6.0](https://github.com/huggingface/huggingface_hub/releases/tag/v2.6.0),
+[`llama-swap` v281](https://github.com/mostlygeek/llama-swap/releases/tag/v281),
+Homebrew/core commit `228cfb8050429529e7a15f77a2438e7b710af817`, and
 `mostlygeek/homebrew-llama-swap` tap commit
-`e77e0bd0472c5f0938a17e08d21e20b13ffb8801`. The build installs the current
+`c714113a2ea5aced2a109f515e38d76ae02f4b33`. The build installs the current
 formulae, reads their installed versions with `brew list --versions`, and
 fails if either differs from the `HF_VERSION` or `LLAMA_SWAP_VERSION` build
 argument. This detects formula drift; it does not pin Homebrew or its
