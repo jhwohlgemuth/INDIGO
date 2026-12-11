@@ -41,7 +41,6 @@ try {
         --env INDIGO_ENABLE_RUST_ANALYZER=1 `
         --env INDIGO_ENABLE_CODEGRAPH=1 `
         --env INDIGO_ENABLE_GORTEX=1 `
-        --env INDIGO_ENABLE_OPENVIKING=0 `
         --env INDIGO_ENABLE_PINOKIO=0 `
         $ImageRef sleep infinity
     if ($LASTEXITCODE -ne 0) { throw "Could not start $ImageRef" }

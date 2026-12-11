@@ -12,9 +12,6 @@ mcp_filesystem_port="${MCP_FILESYSTEM_PORT:-11002}"
 mcp_rust_analyzer_port="${MCP_RUST_ANALYZER_PORT:-11003}"
 mcp_codegraph_port="${MCP_CODEGRAPH_PORT:-11004}"
 mcp_gortex_port="${MCP_GORTEX_PORT:-11005}"
-openviking_config="${OPENVIKING_CONFIG_FILE:-${HOME}/.openviking/ov.conf}"
-openviking_port="${OPENVIKING_SERVER_PORT:-1933}"
-openviking_health_path="${OPENVIKING_HEALTH_PATH:-/health}"
 pinokio_port="${PINOKIO_PORT:-42000}"
 pinokio_proxy_port="${PINOKIO_PROXY_PORT:-8080}"
 pinokio_domain="${PINOKIO_DOMAIN:-pinokio.localhost}"
@@ -40,12 +37,6 @@ queue_check() {
     pids+=("$!")
 }
 
-queue_wait() {
-    local index="${#descriptions[@]}"
-    descriptions+=("$1")
-    printf 'WAIT\n' > "${result_dir}/${index}"
-}
-
 queue_check "code-server" "https://${host}:${code_server_port}" --insecure
 queue_check "verdaccio" "https://${host}:${verdaccio_port}" --insecure
 queue_check "jupyter" "https://${host}:${jupyter_port}" --insecure
@@ -64,13 +55,6 @@ if [[ "${INDIGO_ENABLE_CODEGRAPH:-0}" =~ ^(1|true|yes|on)$ ]]; then
 fi
 if [[ "${INDIGO_ENABLE_GORTEX:-0}" =~ ^(1|true|yes|on)$ ]]; then
     queue_check "gortex-mcp" "http://${host}:${mcp_gortex_port}/healthz"
-fi
-if [[ "${INDIGO_ENABLE_OPENVIKING:-0}" =~ ^(1|true|yes|on)$ ]]; then
-    if [[ -s "${openviking_config}" ]]; then
-        queue_check "openviking" "http://${host}:${openviking_port}${openviking_health_path}"
-    else
-        queue_wait "openviking (${openviking_config} is not configured)"
-    fi
 fi
 if [[ "${INDIGO_ENABLE_PINOKIO:-0}" =~ ^(1|true|yes|on)$ ]]; then
     queue_check "pinokio" "http://${host}:${pinokio_port}/"

@@ -13,6 +13,3 @@ enabled = false
 [mcp_servers.gortex]
 url = "http://127.0.0.1:11005/mcp"
 enabled = false
-
-[mcp_servers.openviking]
-url = "http://127.0.0.1:1933/mcp"

@@ -121,30 +121,11 @@ Update user-owned configuration deliberately. For a clean-room test, use a
 new instance name or a disposable Compose project instead of deleting a normal
 user volume.
 
-Full Compose enables Filesystem MCP, Rust Analyzer MCP, and OpenViking on first
-seed. CodeGraph and Gortex start disabled; set their `INDIGO_ENABLE_*` flags in
+Full Compose enables Filesystem MCP and Rust Analyzer MCP on first seed.
+CodeGraph and Gortex start disabled; set their `INDIGO_ENABLE_*` flags in
 `.env` before the first seed to enable them. Minimal and lean direct-image modes
 disable those entries because the services are off. An enabled MCP entry cannot
 make a disabled service exist.
-
-## OpenViking is waiting or unreachable
-
-OpenViking waits for a valid configuration on first use. Initialize and check
-it inside the container:
-
-```shell
-docker compose exec indigo openviking-server init
-docker compose exec indigo openviking-server doctor
-```
-
-Before `ov.conf` exists, the healthcheck reports OpenViking as `WAIT` without
-making the whole container unhealthy. The service retries invalid configuration
-on a bounded interval.
-
-The default listener is `127.0.0.1` inside the container because unauthenticated
-development mode cannot bind externally. Changing only the host publish address
-or port does not make it reachable from the host. External access requires an
-authenticated override and an intentionally network-facing container listener.
 
 ## Filesystem or Rust Analyzer MCP is unavailable
 
@@ -201,7 +182,7 @@ retained as incompatible protocol evidence in [platform support](platform-suppor
 
 `make down` removes the Compose container and network, not named volumes or
 host bind-mounted state. Default host-visible data is under `.indigo/`;
-OpenCode, Codex, OpenViking, Pinokio, and Cargo state is in named volumes.
+OpenCode, Codex, Pinokio, and Cargo state is in named volumes.
 
 Before removing a volume, identify its Compose project and back up any user
 configuration. Use a new test-owned project when the goal is to reproduce

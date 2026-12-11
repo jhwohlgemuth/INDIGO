@@ -15,6 +15,3 @@ enabled = __INDIGO_ENABLE_CODEGRAPH__
 [mcp_servers.gortex]
 url = "http://127.0.0.1:11005/mcp"
 enabled = __INDIGO_ENABLE_GORTEX__
-
-[mcp_servers.openviking]
-url = "http://127.0.0.1:1933/mcp"

@@ -165,7 +165,6 @@ run:
 		--env INDIGO_ENABLE_RUST_ANALYZER=1 \
 		--env INDIGO_ENABLE_CODEGRAPH="$(or $(INDIGO_ENABLE_CODEGRAPH),0)" \
 		--env INDIGO_ENABLE_GORTEX="$(or $(INDIGO_ENABLE_GORTEX),0)" \
-		--env INDIGO_ENABLE_OPENVIKING=1 \
 		--env INDIGO_ENABLE_PINOKIO=1 \
 		--env PINOKIO_DOMAIN="$(PINOKIO_DOMAIN)" \
 		--publish "$(INDIGO_PUBLISH_HOST):$(INFERENCE_PUBLISHED_PORT):10732" \
@@ -173,7 +172,6 @@ run:
 		--publish "$(INDIGO_PUBLISH_HOST):$(VERDACCIO_PUBLISHED_PORT):4873" \
 		--publish "$(INDIGO_PUBLISH_HOST):$(JUPYTER_PUBLISHED_PORT):13337" \
 		--publish "$(INDIGO_PUBLISH_HOST):$(MARIMO_PUBLISHED_PORT):13338" \
-		--publish "$(INDIGO_PUBLISH_HOST):$(OPENVIKING_PUBLISHED_PORT):1933" \
 		--publish "$(INDIGO_PUBLISH_HOST):$(PINOKIO_PUBLISHED_PORT):42000" \
 		--publish "$(INDIGO_PUBLISH_HOST):$(PINOKIO_PROXY_PUBLISHED_PORT):8080" \
 		--publish "$(INDIGO_PUBLISH_HOST):$(MCP_FILESYSTEM_PUBLISHED_PORT):11002" \
@@ -183,7 +181,6 @@ run:
 		--volume "$(CONTAINER)-workspace:$(INDIGO_HOME)/dev" \
 		--volume "$(CONTAINER)-models:$(INDIGO_HOME)/.models" \
 		--volume "$(CONTAINER)-llama-swap-config:$(INDIGO_HOME)/.config/llama-swap" \
-		--volume "$(CONTAINER)-openviking:$(INDIGO_HOME)/.openviking" \
 		--volume "$(CONTAINER)-pinokio:$(INDIGO_HOME)/.pinokio" \
 		--volume "$(CONTAINER)-gortex:$(INDIGO_HOME)/.gortex" \
 		--volume "$(CONTAINER)-opencode-config:$(INDIGO_HOME)/.config/opencode" \

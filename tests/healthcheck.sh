@@ -17,13 +17,11 @@ EOF
 chmod 0755 "${fixture}/bin/curl"
 
 export PATH="${fixture}/bin:${PATH}"
-export OPENVIKING_CONFIG_FILE="${fixture}/ov.conf"
 export INDIGO_ENABLE_INFERENCE=0
 export INDIGO_ENABLE_FILESYSTEM=0
 export INDIGO_ENABLE_RUST_ANALYZER=0
 export INDIGO_ENABLE_CODEGRAPH=0
 export INDIGO_ENABLE_GORTEX=0
-export INDIGO_ENABLE_OPENVIKING=0
 export INDIGO_ENABLE_PINOKIO=0
 
 if ! bash "${repository_root}/scripts/healthcheck.sh" > "${fixture}/out" 2> "${fixture}/err"; then
@@ -39,7 +37,6 @@ export INDIGO_ENABLE_FILESYSTEM=1
 export INDIGO_ENABLE_RUST_ANALYZER=1
 export INDIGO_ENABLE_CODEGRAPH=1
 export INDIGO_ENABLE_GORTEX=1
-export INDIGO_ENABLE_OPENVIKING=1
 export INDIGO_ENABLE_PINOKIO=1
 export TEST_CURL_DELAY=5
 export TEST_CURL_FAIL=1
@@ -50,7 +47,7 @@ if bash "${repository_root}/scripts/healthcheck.sh" > "${fixture}/out" 2> "${fix
 fi
 elapsed="$(($(date +%s) - started))"
 ((elapsed < 10))
-[[ "$(< "${fixture}/out")" == "WAIT: openviking (${OPENVIKING_CONFIG_FILE} is not configured)" ]]
+[[ ! -s "${fixture}/out" ]]
 failures=()
 while IFS= read -r line; do
     failures+=("${line}")
@@ -60,12 +57,5 @@ expected_names=(code-server verdaccio jupyter marimo inference-router filesystem
 for index in "${!expected_names[@]}"; do
     [[ "${failures[${index}]}" == "FAIL: ${expected_names[${index}]} ("* ]]
 done
-
-printf '{}\n' > "${OPENVIKING_CONFIG_FILE}"
-unset TEST_CURL_DELAY TEST_CURL_FAIL
-bash "${repository_root}/scripts/healthcheck.sh" > "${fixture}/out" 2> "${fixture}/err"
-[[ "$(< "${fixture}/out")" == *'OK: openviking (http://localhost:1933/health)'* ]]
-[[ "$(< "${fixture}/out")" != *'WAIT: openviking'* ]]
-[[ ! -s "${fixture}/err" ]]
 
 echo 'healthcheck contract passed'

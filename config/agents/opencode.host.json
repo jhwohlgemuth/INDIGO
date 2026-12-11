@@ -20,11 +20,6 @@
       "type": "remote",
       "url": "http://127.0.0.1:11005/mcp",
       "enabled": false
-    },
-    "openviking": {
-      "type": "remote",
-      "url": "http://127.0.0.1:1933/mcp",
-      "enabled": true
     }
   }
 }

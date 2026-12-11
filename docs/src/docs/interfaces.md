@@ -61,15 +61,3 @@ upstream repository before a third-party script runs.
   <img src="../_assets/interfaces/pinokio.png" alt="Pinokio installation screen identifying a third-party application and its source repository">
   <figcaption>Upstream screenshot from the <a href="https://github.com/pinokiocomputer/pinokio">Pinokio repository</a>.</figcaption>
 </figure>
-
-## OpenViking Studio
-
-OpenViking Studio provides context-resource browsing, retrieval, sessions, and
-operational views. INDIGO keeps OpenViking container-local by default; its
-Studio is therefore not a host-access promise unless an authenticated,
-network-facing configuration is added deliberately.
-
-<figure class="interface-screenshot">
-  <img src="../_assets/interfaces/openviking.jpg" alt="OpenViking Studio dashboard showing context volume, token use, retrieval counts, and activity navigation">
-  <figcaption>Upstream screenshot from the <a href="https://github.com/volcengine/OpenViking/blob/main/docs/images/quickstart/studio/home-en.jpg">OpenViking repository</a>.</figcaption>
-</figure>

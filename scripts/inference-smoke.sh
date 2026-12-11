@@ -51,7 +51,6 @@ docker run --detach \
     --env INDIGO_ENABLE_INFERENCE=1 \
     --env INDIGO_ENABLE_FILESYSTEM=0 \
     --env INDIGO_ENABLE_RUST_ANALYZER=0 \
-    --env INDIGO_ENABLE_OPENVIKING=0 \
     --env INDIGO_ENABLE_PINOKIO=0 \
     --env INDIGO_DEFAULT_MODEL=fixture \
     --env INDIGO_DEFAULT_MODEL_PATH=/home/nonroot/.models/fixture.gguf \

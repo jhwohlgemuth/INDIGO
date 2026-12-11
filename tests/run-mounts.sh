@@ -18,8 +18,8 @@ grep -Fq -- "--volume \"${container}-llama-swap-config:${home}/.config/llama-swa
     "${fixture}/run.txt"
 
 volume_count="$(grep -c -- '--volume ' "${fixture}/run.txt")"
-if [[ "${volume_count}" -ne 10 ]]; then
-    echo "expected make run to mount 10 persistent volumes, found ${volume_count}" >&2
+if [[ "${volume_count}" -ne 9 ]]; then
+    echo "expected make run to mount 9 persistent volumes, found ${volume_count}" >&2
     exit 1
 fi
 
@@ -27,7 +27,6 @@ expected_volumes=(
     "workspace:${home}/dev"
     "models:${home}/.models"
     "llama-swap-config:${home}/.config/llama-swap"
-    "openviking:${home}/.openviking"
     "pinokio:${home}/.pinokio"
     "gortex:${home}/.gortex"
     "opencode-config:${home}/.config/opencode"

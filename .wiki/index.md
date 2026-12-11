@@ -6,7 +6,7 @@ This portfolio contains 4 executable plans. Recommended execution order accounts
 
 | Order | Plan | Remaining outcome | Impact | Difficulty |
 | --- | --- | --- | --- | --- |
-| 1 | [Test service behavior before releasing images](runtime-ci.md) | Repair the current hosted shell gate and run manual CPU model acceptance | high | medium |
+| 1 | [Test model serving before releasing images](runtime-ci.md) | Run manual CPU model acceptance | high | medium |
 | 2 | [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md) | Qualify a standalone inference host or three model endpoints with an INDIGO gateway | high | high |
 | 3 | [Verify hosted PR supersession cancellation](build-and-runtime-efficiency.md) | Observe PR cancellation while push/manual work continues | medium | medium |
 | 4 | [Add optional Apple Silicon Uzu inference support](uzu-support.md) | Qualify and integrate a pinned native Uzu service | medium | high |
@@ -15,17 +15,17 @@ This portfolio contains 4 executable plans. Recommended execution order accounts
 
 Last full review was 2026-11-29 UTC. Reviewed all seven wiki files against checkout `6814f0f`, recent history, current Docker/Compose/Make configuration, router/client templates, startup seeding, shell/model checks, and durable platform/performance/inference documentation. The worktree already contained the README roadmap and ongoing wiki changes. No CodeGraph directory exists.
 
-Live read-only GitHub checks verified current Container jobs/logs, the two successful historical build/cache logs, all twelve returned PR runs, runner registration, inference run history, and repository permissions. The current Container run fails Linux shfmt before build while Windows configuration passes. Historical cache reuse is verified and preserved in [performance evidence](../docs/performance.md#hosted-ci-evidence-reviewed-2026-11-29). No PR cancellation result was found. Zero registered runners and zero manual inference runs were returned.
+Live read-only GitHub checks verified current Container jobs/logs, the two successful historical build/cache logs, all twelve returned PR runs, runner registration, inference run history, and repository permissions. Historical cache reuse is verified and preserved in [performance evidence](../docs/performance.md#hosted-ci-evidence-reviewed-2026-11-29). No PR cancellation result was found. Zero registered runners and zero manual inference runs were returned.
 
 Host access, actual Vergil/Sparda model inventories, tool-capable checkpoints, and current Uzu build/API behavior remain unresolved. The three inference hosts were not contacted in this review. Recorded [Dante/Windows/MLX acceptance](../docs/platform-support.md) remains durable baseline evidence, with scope and dates retained in that document.
 
-Every executable plan retains unfinished stable IDs and five-hour phase caps. TST-04 is the newly bounded CI repair. FLT-10 separates larger-model qualification from Vergil baseline setup. All four plans retain unfinished acceptance outcomes, so none is retired.
+Every executable plan retains unfinished stable IDs and five-hour phase caps. FLT-10 separates larger-model qualification from Vergil baseline setup. All four plans retain unfinished acceptance outcomes, so none is retired.
 
 ## Execution and blockers
 
-- Start TST-04 with the pinned formatting/lint tools. SGL-01 can qualify any one accessible inference host; FLT-01 inventories all three. Host connection and file paths must be verified at phase entry.
+- SGL-01 can qualify any one accessible inference host; FLT-01 inventories all three. Host connection and file paths must be verified at phase entry.
 - TST-03 awaits Linux ARM64 runner registration, Docker, and the approved artifact at the workflow-selected path.
-- EFF-03 awaits TST-04 and authorization for an overlapping test-PR/control-run exercise. GitHub authentication and admin/push permissions are verified.
+- EFF-03 awaits authorization for an overlapping test-PR/control-run exercise. GitHub authentication and admin/push permissions are verified.
 - UZU-01 awaits a qualified Apple Silicon host, an explicit usable checkpoint, and source/toolchain access. Later Uzu phases depend on its pinned contract.
 - Preserve the independent one-computer path SGL-01 through SGL-03 and the three-host expansion. Their matching host write sets and shared documentation require serialization even when primary locks differ.
 

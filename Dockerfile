@@ -91,14 +91,13 @@ ARG USER_NAME=nonroot
 ARG HOME="/home/${USER_NAME}"
 ARG MODEL_DIRECTORY="${HOME}/.models"
 ARG CONTEXT_SIZE=0
-ARG OPENVIKING_VERSION=0.4.17
 ARG HF_VERSION=2.5.0
 ARG LLAMA_SWAP_VERSION=277
 ARG INDIGO_LLAMA_BUILD_JOBS=2
 #
 # %environment
 #
-EXPOSE 1933 8080 10732 11002 11003 11004 11005 42000
+EXPOSE 8080 10732 11002 11003 11004 11005 42000
 
 ENV IMAGE=indigo
 ENV CC=gcc-14
@@ -111,11 +110,6 @@ ENV LLAMA_ARG_CTX_SIZE="${CONTEXT_SIZE}"
 ENV LLAMA_ARG_HOST=0.0.0.0
 ENV LLAMA_ARG_N_PARALLEL=2
 ENV MODEL_DIRECTORY="${MODEL_DIRECTORY}"
-ENV OPENVIKING_CONFIG_FILE="${HOME}/.openviking/ov.conf"
-# openviking-server refuses dev auth mode on a non-loopback host, so the
-# container default is loopback; OPENVIKING_URL already uses 127.0.0.1.
-ENV OPENVIKING_SERVER_HOST=127.0.0.1
-ENV OPENVIKING_SERVER_PORT=1933
 ENV MCP_FILESYSTEM_PORT=11002
 ENV MCP_FILESYSTEM_WORKSPACE="${HOME}/dev"
 ENV MCP_RUST_ANALYZER_PORT=11003
@@ -135,11 +129,10 @@ ENV INDIGO_ENABLE_FILESYSTEM=0
 ENV INDIGO_ENABLE_RUST_ANALYZER=0
 ENV INDIGO_ENABLE_CODEGRAPH=0
 ENV INDIGO_ENABLE_GORTEX=0
-ENV INDIGO_ENABLE_OPENVIKING=0
 ENV INDIGO_ENABLE_PINOKIO=0
 ENV CARGO_HOME="${HOME}/.cargo"
 ENV RUSTUP_HOME=/usr/local/rustup
-ENV PATH="/usr/local/cargo/bin:/opt/mcp/node/bin:/opt/openviking/bin:/opt/pinokio/bin:/opt/pinokio/node/bin:${PATH}"
+ENV PATH="/usr/local/cargo/bin:/opt/mcp/node/bin:/opt/pinokio/bin:/opt/pinokio/node/bin:${PATH}"
 USER root
 RUN install -d -m 0755 -o "${USER_NAME}" -g "${USER_NAME}" "${MODEL_DIRECTORY}" "${HOME}/.config/llama-swap"
 #
@@ -166,7 +159,7 @@ RUN ln -s /usr/local/cargo/bin/cargo /usr/local/bin/cargo \
     && ln -s /usr/local/cargo/bin/rustfmt /usr/local/bin/rustfmt \
     && ln -s /usr/local/cargo/bin/rustup /usr/local/bin/rustup
 RUN ln -s /opt/mcp/node/bin/codegraph /usr/local/bin/codegraph
-RUN install -d -m 0755 -o "${USER_NAME}" -g "${USER_NAME}" "${HOME}/.openviking" "${HOME}/.pinokio" "${HOME}/.gortex" \
+RUN install -d -m 0755 -o "${USER_NAME}" -g "${USER_NAME}" "${HOME}/.pinokio" "${HOME}/.gortex" \
     "${CARGO_HOME}" \
     && install -d -m 0755 /etc/indigo/defaults \
     && chmod 0755 /etc/indigo
@@ -180,9 +173,7 @@ RUN apt-get update \
         openssh-client \
         p7zip-full \
         pv \
-    && rm -rf /var/lib/apt/lists/* \
-    && /usr/bin/python3 -m venv /opt/openviking \
-    && /opt/openviking/bin/pip install --no-cache-dir "openviking==${OPENVIKING_VERSION}"
+    && rm -rf /var/lib/apt/lists/*
 USER "${USER_NAME}"
 RUN eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)" \
     && brew tap mostlygeek/llama-swap \

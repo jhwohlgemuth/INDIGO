@@ -22,7 +22,6 @@ try {
         --env INDIGO_ENABLE_RUST_ANALYZER=0 `
         --env INDIGO_ENABLE_CODEGRAPH=0 `
         --env INDIGO_ENABLE_GORTEX=0 `
-        --env INDIGO_ENABLE_OPENVIKING=0 `
         --env INDIGO_ENABLE_PINOKIO=0 `
         --env INDIGO_DEFAULT_MODEL=fixture `
         --env INDIGO_DEFAULT_MODEL_PATH=/home/nonroot/.models/fixture.gguf `

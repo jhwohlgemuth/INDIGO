@@ -35,11 +35,6 @@
       "type": "remote",
       "url": "http://127.0.0.1:11005/mcp",
       "enabled": __INDIGO_ENABLE_GORTEX__
-    },
-    "openviking": {
-      "type": "remote",
-      "url": "http://127.0.0.1:1933/mcp",
-      "enabled": __INDIGO_ENABLE_OPENVIKING__
     }
   }
 }

@@ -28,7 +28,6 @@ required=(
     VERDACCIO_PUBLISHED_PORT
     JUPYTER_PUBLISHED_PORT
     MARIMO_PUBLISHED_PORT
-    OPENVIKING_PUBLISHED_PORT
     PINOKIO_PUBLISHED_PORT
     PINOKIO_PROXY_PUBLISHED_PORT
     MCP_FILESYSTEM_PUBLISHED_PORT
@@ -45,7 +44,6 @@ optional=(
     INDIGO_ENABLE_CODEGRAPH
     INDIGO_ENABLE_GORTEX
     INDIGO_ENABLE_INFERENCE
-    INDIGO_ENABLE_OPENVIKING
     INDIGO_ENABLE_PINOKIO
     INDIGO_ENABLE_RUST_ANALYZER
     INDIGO_LLAMA_SWAP_CONFIG_PATH
@@ -58,8 +56,6 @@ optional=(
     LLAMA_ARG_CTX_SIZE
     LLAMA_ARG_N_PARALLEL
     LLAMA_ARG_UBATCH
-    OPENVIKING_CONF_CONTENT
-    OPENVIKING_WITH_BOT
     RUST_ANALYZER_WORKSPACE
     CODEGRAPH_WORKSPACE
     GORTEX_WORKSPACE
@@ -125,7 +121,7 @@ while IFS= read -r raw_line || [[ -n "${raw_line}" ]]; do
         fi
     done
     if [[ ${allowed_key_found} -ne 1 ]]; then
-        report "unsupported key ${key} on line ${line_number} in ${env_file}"
+        report "unsupported key ${key} on line ${line_number} in ${env_file}; regenerate generated instance files after upgrades"
         continue
     fi
     if [[ ! "${value}" =~ ^[A-Za-z0-9._/:@,+-]*$ ]]; then

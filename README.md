@@ -61,7 +61,6 @@ model-serving evidence by itself.
 | --- | --- | --- |
 | [llama-swap](https://github.com/mostlygeek/llama-swap) | Local OpenAI-compatible models | `http://127.0.0.1:10732/v1` |
 | [code-server](https://github.com/coder/code-server) | Browser IDE | `https://127.0.0.1:1337` |
-| [OpenViking](https://github.com/volcengine/OpenViking) | Context database, Studio, and MCP | Container-local by default |
 | [Pinokio](https://github.com/pinokiocomputer/pinokio) | Application manager | `http://127.0.0.1:42000` |
 | Pinokio proxy | Stable ingress for dynamic web apps | `http://127.0.0.1:42080` |
 | Filesystem (MCP) | Workspace-scoped file operations | `http://127.0.0.1:11002/mcp` |
@@ -94,8 +93,8 @@ docker run -dit --name indigo --hostname indigo \
   ghcr.io/jhwohlgemuth/indigo:0.1.4
 ```
 
-This lean direct-image mode leaves Pinokio, OpenViking, and all MCP services
-off. On a CPU-only host, omit `--gpus all`; this changes only the
+This lean direct-image mode leaves Pinokio and all MCP services off. On a
+CPU-only host, omit `--gpus all`; this changes only the
 runtime GPU request.
 
 ## If you have one inference host
@@ -250,22 +249,39 @@ Compose bind-mounts these host-visible paths by default:
 - `.indigo/models` — local model files
 - `.indigo/llama-swap` — generated or user-maintained router configuration
 
-OpenCode, Codex, OpenViking, Pinokio, and Cargo state use named volumes.
+OpenCode, Codex, Pinokio, and Cargo state use named volumes.
 First-run router and agent configuration is seeded only when its destination is
 absent. Existing user configuration is not replaced on restart.
 
 The fully persistent standalone `make run` path mounts nine instance-named
 volumes for the workspace, models, router configuration, OpenCode configuration
-and data, Codex, OpenViking, Pinokio, and Cargo. Router configuration uses
+and data, Codex, Pinokio, and Cargo. Router configuration uses
 `<container>-llama-swap-config` at `/home/nonroot/.config/llama-swap`, so it
 survives removing and recreating the container with the same instance name.
 See [Backup and restore standalone state](docs/backup-restore.md) for the
 credential-safe snapshot, verification, restore, and rollback procedure.
 
+### Upgrading existing instances
+
+Generated instance environments and persisted agent configuration reflect the
+release that created them. After upgrading, back up persistent state, then
+regenerate each `.env.<name>` file with the offset recorded in its first line:
+
+```shell
+scripts/new.sh foo 1000 --force
+make check-env ENV_FILE=.env.foo
+```
+
+Reapply only optional overrides accepted by `scripts/check.sh`. Reconcile
+`~/.config/opencode/opencode.json` and `~/.codex/config.toml` against the
+current templates in `config/agents/`, removing MCP entries that are no longer
+present. If those files have no user changes to preserve, use a new Compose
+project or fresh test-owned configuration volumes to seed current defaults.
+
 ### Optional MCP defaults
 
-Full Compose enables Filesystem MCP, Rust Analyzer MCP, and OpenViking in the
-first-run OpenCode configuration. CodeGraph and Gortex are installed but
+Full Compose enables Filesystem MCP and Rust Analyzer MCP in the first-run
+OpenCode configuration. CodeGraph and Gortex are installed but
 disabled until selected with `INDIGO_ENABLE_CODEGRAPH=1` and/or
 `INDIGO_ENABLE_GORTEX=1` in `.env` (also used by `make run`); this avoids loading two overlapping code
 graph tools into every agent session. Minimal and lean direct-image modes disable
@@ -278,40 +294,6 @@ The pinned Gortex release has a published high-severity issue: repo-local
 Keep Gortex disabled for untrusted repositories until upstream publishes a
 patched release; review repository Gortex configuration before indexing it.
 Details: [GHSA-ccjq-25j8-m4ph](https://github.com/zzet/gortex/security/advisories/GHSA-ccjq-25j8-m4ph).
-
-OpenViking remains container-local in its default unauthenticated development
-mode. Publishing its host port does not make it reachable; external access
-requires a separate authenticated configuration.
-
-For opt-in host access, initialize a private OpenViking `ov.conf` with your
-normal model and storage settings, then set `server.auth_mode` to `api_key` and
-`server.root_api_key` to a randomly generated, nonempty secret. Keep the file
-outside the repository with access restricted to its owner and the container's
-`nonroot` user (UID 1000). Start the override with
-`INDIGO_PUBLISH_HOST=127.0.0.1`:
-
-```shell
-OPENVIKING_AUTH_CONFIG_PATH=/absolute/private/ov.conf \
-  docker compose -f compose.yaml -f compose/openviking-host.yaml up -d
-```
-
-The override mounts that config read-only and exposes OpenViking only on the
-host's loopback address. The service refuses a network-facing bind unless the
-config explicitly enables API-key authentication. Use the root key only to
-create an account and a user key through OpenViking's Admin API; use the user
-key for data requests. `/health` is public and does not verify authentication.
-See the [OpenViking 0.4.17 authentication guide](https://github.com/volcengine/OpenViking/blob/v0.4.17/docs/en/guides/04-authentication.md)
-for the account and user-key commands. To return to container-only access,
-recreate the service without the override.
-
-Validated on Dante on 2026-11-24 with a disposable OpenViking 0.4.17 instance:
-default mode answered `/health` inside the container but not through the host
-port. The authenticated override answered host `/health`; a protected data
-request returned 401 without a key or with an invalid key, 200 with a tenant
-key, and 403 with the root key. Test keys did not appear in container logs.
-The final run used the source-built ARM64 image
-`sha256:8ca9c278b46c9445b0aabb82e2e7f55e1eb00d4b7ed43caa12310afc7ce6165c`
-without a service-code bind mount.
 
 ## Multiple instances
 
@@ -391,5 +373,4 @@ branch through GitLab Pages. After the first successful deployment, find the
 site URL under **Deploy > Pages** in the GitLab project.
 
 [^ports]: Every published host port and the publish address can be changed in
-    `.env`. OpenViking also binds to loopback inside the container and therefore
-    remains container-local in the default configuration.
+    `.env`.

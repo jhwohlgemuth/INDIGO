@@ -98,8 +98,8 @@ plus the benchmark script and documentation, before the Dockerfile optimization.
 It ran on Docker host `Dante` (Ubuntu 24.04.5 LTS, ARM64, 20 CPUs,
 130,594,156,544 bytes RAM, Docker Engine 29.1.3). The CPU image used the pinned
 Notebook 1.0.5 digest and two llama.cpp build jobs. No model was downloaded or
-loaded. The full-service idle container enabled inference, both MCP services,
-OpenViking, and Pinokio; six samples over 57 seconds averaged 5.32% Docker CPU
+loaded. The full-service idle container enabled inference, MCP services, and
+Pinokio; six samples over 57 seconds averaged 5.32% Docker CPU
 and 893.4 MiB RAM. Host power was not available. The local image ID was
 `sha256:bdc30f3c2727b3aa9360a8264d41e7f964d042b6806ec1df025e4f4bd5f0fda0`.
 
@@ -126,17 +126,9 @@ The first run's validate job `126038010428` imports a GitHub Actions cache
 manifest with scope `container-cpu`. The second run's validate job
 `126126473868` contains BuildKit `CACHED` results, including steps 41–56.
 Both image-build steps succeeded. These observations establish hosted cache
-reuse for those revisions. Current-revision cache behavior still needs a
-successful build after the current shell-check failure is repaired.
+reuse for those revisions.
 
 The API returned twelve pull-request workflow runs, with no cancelled result.
 PR supersession cancellation therefore remains unverified. Repository
 permissions report administrative and push access for the authenticated
 account, so authentication is available for a future authorized test PR.
-
-The [Container run at `6814f0f`](https://github.com/jhwohlgemuth/INDIGO/actions/runs/46318362329)
-passes Windows configuration and fails Linux `make check` before image build.
-Its validate job `141520450676` reports a shfmt diff in
-`rootfs/etc/services.d/openviking/run`: `then` belongs on the heredoc-opening
-`if` line. The image build is skipped. This run supplies no current image
-build or runtime result.

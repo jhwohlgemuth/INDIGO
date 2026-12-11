@@ -184,7 +184,7 @@ persistent and user-owned after seeding; restart does not replace it.
 
 The first-run MCP entries follow the services selected at that time:
 
-- full Compose enables Filesystem MCP, Rust Analyzer MCP, and OpenViking;
+- full Compose enables Filesystem MCP and Rust Analyzer MCP;
 - CodeGraph and Gortex are installed but disabled by default. Set either or
   both `INDIGO_ENABLE_CODEGRAPH=1` and `INDIGO_ENABLE_GORTEX=1` in `.env` to
   enable the corresponding MCP service;
@@ -202,9 +202,6 @@ Before tracking with Gortex, inspect the repository's `.gortex.yaml`. The pinned
 upstream release has a published high-severity issue in repo-local index
 transforms; do not index untrusted repositories until a patched release is
 available. See [GHSA-ccjq-25j8-m4ph](https://github.com/zzet/gortex/security/advisories/GHSA-ccjq-25j8-m4ph).
-
-OpenViking can remain in a waiting state until it has a valid `ov.conf`. That
-state does not block the model response above.
 
 ## 7. Stop the stack
 

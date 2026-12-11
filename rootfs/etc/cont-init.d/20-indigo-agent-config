@@ -17,7 +17,6 @@ json_boolean() {
 
 filesystem_enabled="$(json_boolean "${INDIGO_ENABLE_FILESYSTEM:-0}")"
 rust_analyzer_enabled="$(json_boolean "${INDIGO_ENABLE_RUST_ANALYZER:-0}")"
-openviking_enabled="$(json_boolean "${INDIGO_ENABLE_OPENVIKING:-0}")"
 codegraph_enabled="$(json_boolean "${INDIGO_ENABLE_CODEGRAPH:-0}")"
 gortex_enabled="$(json_boolean "${INDIGO_ENABLE_GORTEX:-0}")"
 
@@ -65,7 +64,6 @@ render_default() {
 		-e "s|__INDIGO_DEFAULT_MODEL_PATH__|${model_path}|g" \
 		-e "s|__INDIGO_ENABLE_FILESYSTEM__|${filesystem_enabled}|g" \
 		-e "s|__INDIGO_ENABLE_RUST_ANALYZER__|${rust_analyzer_enabled}|g" \
-		-e "s|__INDIGO_ENABLE_OPENVIKING__|${openviking_enabled}|g" \
 		-e "s|__INDIGO_ENABLE_CODEGRAPH__|${codegraph_enabled}|g" \
 		-e "s|__INDIGO_ENABLE_GORTEX__|${gortex_enabled}|g" \
 		"${source}" >"${temporary}"; then

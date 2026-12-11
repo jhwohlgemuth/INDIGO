@@ -127,9 +127,8 @@ build whenever the changed index or copied artifacts are architecture-sensitive.
 
 These pins make the selected OCI manifests immutable, not the whole build
 bit-for-bit reproducible. `apt-get` still resolves the current package indexes
-without a Debian snapshot or package-version lock. The OpenViking pip command
-pins only its top-level version, so its transitive requirements can change.
-Pinokio's `npm ci` uses the source commit's lockfile, but the global MCP npm
+without a Debian snapshot or package-version lock. Pinokio's `npm ci` uses the
+source commit's lockfile, but the global MCP npm
 installs pin only top-level versions and resolve transitive packages at build
 time. Homebrew bottles and formula resolution remain a separate guarded update
 phase. Review these moving inputs in every dependency update even when the OCI

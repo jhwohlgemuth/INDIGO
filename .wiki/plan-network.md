@@ -4,9 +4,8 @@ Only phase prerequisites are blockers. Integration-lock conflicts require serial
 
 Reviewed 2026-11-29 UTC. See the [portfolio index](index.md) and [execution lanes](parallel-execution.md). Evidence and phase details live in the linked plans.
 
-## [Test service behavior before releasing images](runtime-ci.md)
+## [Test model serving before releasing images](runtime-ci.md)
 
-- TST-04: CI-pinned shfmt 3.11.0 and repository shell validation tools
 - TST-03: Register a Linux ARM64 runner with Docker, the `indigo-inference` label, and the approved fixture at the workflow-selected path. API currently returns zero runners and zero inference runs.
 
 ## [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md)
@@ -36,4 +35,4 @@ Reviewed 2026-11-29 UTC. See the [portfolio index](index.md) and [execution lane
 
 ## [Verify hosted PR supersession cancellation](build-and-runtime-efficiency.md)
 
-- EFF-03: TST-04; authorized test-owned PR and overlapping hosted PR/control runs. Authentication and admin/push permissions are verified.
+- EFF-03: Authorized test-owned PR and overlapping hosted PR/control runs. Authentication and admin/push permissions are verified.

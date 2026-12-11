@@ -18,8 +18,6 @@ HostConfig: box "shell setup +" "ACORN sync" wid 1.1in ht 0.52in rad 0.08in fill
 arrow from HostConfig.s to Clients.n thick color 0x5B4BC4
 MCP: box "Workspace MCPs" "Filesystem + Rust + Graphs" wid 1.65in ht 0.52in rad 0.08in fill 0xF5F3FF thickness 0 at Clients+(0,-0.85in)
 arrow from MCP.n to Clients.s thick color 0x5B4BC4
-Viking: box "OpenViking" ":1933" wid 1.0in ht 0.52in rad 0.08in fill 0xEDE9FE thickness 0 at Router+(0,-0.85in)
-arrow from Router.s to Viking.n thick color 0x5B4BC4
 Pinokio: box "Pinokio" ":42000" wid 1.0in ht 0.52in rad 0.08in fill 0xF3F0FF thickness 0 at Models+(0,-1.7in)
 Proxy: box "Caddy proxy" ":8080" wid 1.0in ht 0.52in rad 0.08in fill 0xEDE9FE thickness 0 at Router+(0,-1.7in)
 Apps: box "Dynamic" "web apps" wid 1.0in ht 0.52in rad 0.08in fill 0xE0E7FF thickness 0 at Clients+(0,-1.7in)
@@ -44,8 +42,8 @@ defaults:
 
 The default modes use the same image. `INDIGO_ENABLE_INFERENCE`,
 `INDIGO_ENABLE_FILESYSTEM`, `INDIGO_ENABLE_RUST_ANALYZER`,
-`INDIGO_ENABLE_CODEGRAPH`, `INDIGO_ENABLE_GORTEX`, `INDIGO_ENABLE_OPENVIKING`,
-and `INDIGO_ENABLE_PINOKIO` control the optional
+`INDIGO_ENABLE_CODEGRAPH`, `INDIGO_ENABLE_GORTEX`, and
+`INDIGO_ENABLE_PINOKIO` control the optional
 service processes and their health obligations.
 
 The opt-in Apple Silicon mode uses a CUDA-free ARM64 image and a native host `mlx-lm` process.
@@ -55,10 +53,8 @@ OpenCode still uses the container router on port 10732, with `mlx/default_model`
 ## Service boundaries
 
 - `indigo` owns the workstation, local inference, agent defaults, shared
-  workspace/model volumes, and the s6-supervised OpenViking, Pinokio,
+  workspace/model volumes, and the s6-supervised Pinokio,
   Filesystem MCP, Rust Analyzer MCP, CodeGraph MCP, and Gortex MCP services.
-- `/etc/services.d/openviking` runs the pinned Python package and owns its
-  configuration, context data, REST API, Studio, and MCP endpoint.
 - `/etc/services.d/pinokio` runs the official headless backend at a pinned
   commit. Its managed Caddy process discovers app ports in the same container,
   including apps that bind only to loopback.
@@ -74,8 +70,7 @@ OpenCode still uses the container router on port 10732, with `mlx/default_model`
 
 Indigo-local clients reach the integrated MCPs over container loopback. Host
 clients use Compose's published loopback ports for the MCP services with
-network-facing listeners. OpenViking binds container loopback by default, so
-its published port does not provide host access.
+network-facing listeners.
 
 Host configuration has two owners. `jhwohlgemuth/my-shell-setup` installs the
 host tools and distributes base OpenCode/Codex configuration, including MCP
@@ -126,9 +121,7 @@ The host MLX process is managed by INDIGO's opt-in Mac command; the container do
 ## Networking and trust boundary
 
 Published services bind to host loopback by default. Changing
-`INDIGO_PUBLISH_HOST` widens the trust boundary for reachable ports. OpenViking
-stays on container loopback until a separate authenticated override changes its
-listener. MCP
+`INDIGO_PUBLISH_HOST` widens the trust boundary for reachable ports. MCP
 servers and Pinokio scripts can perform powerful actions, so LAN or internet
 exposure requires authentication, TLS, and per-service authorization outside
 this development-oriented Compose stack.
@@ -181,11 +174,8 @@ state changes. Repeated polling is not part of the observable log surface. s6
 restarts a longrun that exits, so a service that exits on a handled condition
 turns into an unbounded log loop; the contract therefore requires services to
 block rather than exit while they are waiting, and to bound their own retries
-when the dependency they wait on is broken. OpenViking is the case in point: it
-waits for `ov.conf` in-process, passes only flags the installed CLI accepts,
-binds loopback so `dev` auth mode is usable, and retries a rejected
-configuration on an interval instead of letting s6 restart it several times a
-second. Default agent config must also be readable by `nonroot`, since
+when the dependency they wait on is broken. Default agent config must also be
+readable by `nonroot`, since
 `/etc/indigo/defaults` is seeded by a root-owned one-shot at boot.
 
 ## Ownership boundaries
