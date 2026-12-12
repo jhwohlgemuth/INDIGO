@@ -9,7 +9,7 @@ variables:
   image: >-
     rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
   cache:
-    key: mdbook-0.5.2-pikchr-0.2.0
+    key: mdbook-0.5.2-mermaid-0.17.0-pikchr-0.2.0
     paths:
       - .cargo/bin/
       - .cargo/registry/cache/
@@ -17,8 +17,12 @@ variables:
   before_script:
     - >-
       command -v mdbook >/dev/null &&
+      command -v mdbook-mermaid >/dev/null &&
       command -v mdbook-pikchr >/dev/null ||
-      cargo install --locked mdbook@0.5.2 mdbook-pikchr@0.2.0
+      cargo install --locked
+      mdbook@0.5.2
+      mdbook-mermaid@0.17.0
+      mdbook-pikchr@0.2.0
   script:
     - make book
 

@@ -356,11 +356,11 @@ make prepare
 `make check` validates shell contracts and environment files. `make lint`
 validates Dockerfiles, YAML, and supported Compose combinations.
 
-Build and preview the documentation book locally with mdBook 0.5.2 and
-mdbook-pikchr 0.2.0:
+Build and preview the documentation book locally with mdBook 0.5.2,
+mdbook-mermaid 0.17.0, and mdbook-pikchr 0.2.0:
 
 ```shell
-cargo install --locked mdbook@0.5.2 mdbook-pikchr@0.2.0
+cargo install --locked mdbook@0.5.2 mdbook-mermaid@0.17.0 mdbook-pikchr@0.2.0
 ```
 
 ```shell
