@@ -29,20 +29,14 @@ serves the configured path.
 
 These checks prove different things. Do not stop at the first green result.
 
-```pikchr
-scale = 0.8
-Start: circle radius 0.07in fill 0x5B4BC4 thickness 0
-arrow right 0.42in thick color 0x5B4BC4
-Container: box "Container" "started" wid 1.0in ht 0.52in rad 0.08in fill 0xEDE9FE thickness 0
-arrow right 0.42in thick color 0x5B4BC4
-Router: box "Router" "live" wid 0.9in ht 0.52in rad 0.08in fill 0xF3F0FF thickness 0
-arrow right 0.42in thick color 0x5B4BC4
-Model: box "Model" "usable" wid 0.9in ht 0.52in rad 0.08in fill 0xE0E7FF thickness 0
-arrow right 0.42in thick color 0x5B4BC4
-Client: box "Client" "verified" wid 0.9in ht 0.52in rad 0.08in fill 0xF3E8FF thickness 0
-arrow right 0.42in thick color 0x5B4BC4
-End: circle radius 0.1in fill white thickness 0
-circle radius 0.05in fill 0x5B4BC4 thickness 0 at End
+```mermaid
+flowchart LR
+    Container[Container started] --> Router[Router live]
+    Router --> Model[Model usable]
+    Model --> Client[Client verified]
+
+    classDef gate fill:#ede9fe,stroke:#5b4bc4,color:#1f2937
+    class Container,Router,Model,Client gate
 ```
 
 | Gate | Check | What it proves |
