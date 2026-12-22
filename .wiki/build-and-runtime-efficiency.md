@@ -8,7 +8,7 @@ difficulty: medium
 impact: medium
 package: [indigo]
 tags: [build-and-runtime-efficiency, runtime-ci, os:linux]
-status: waiting-on-validation
+status: blocked
 execution: phased
 phase_budget_hours: 5
 ---
@@ -17,7 +17,7 @@ phase_budget_hours: 5
 
 ## Current evidence
 
-Reviewed 2026-12-22 UTC against `f252803`, `.github/workflows/container.yml`, [durable performance measurements](../docs/performance.md), recent repository history, and the public GitHub Actions API. Scoped cache import/export and PR-only `cancel-in-progress` remain implemented. Successful hosted runs [41670715297](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41670715297) and [41695970085](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41695970085) establish historical cache reuse through an imported cache manifest and subsequent `CACHED` layers. The current public API returns no cancelled workflow run, so runtime cancellation remains unverified.
+Reviewed 2026-12-22 UTC against `fee79cc`, `.github/workflows/container.yml`, [durable performance measurements](../docs/performance.md), recent repository history, and the public GitHub Actions API. No product implementation changed after `f252803`. Scoped cache import/export and PR-only `cancel-in-progress` remain implemented. Successful hosted runs [41670715297](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41670715297) and [41695970085](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41695970085) establish historical cache reuse through an imported cache manifest and subsequent `CACHED` layers. The current public API returns no cancelled workflow run, so runtime cancellation remains unverified.
 
 Authentication and repository admin/push permissions were verified in the prior review; the local GitHub credential is now expired and must be refreshed before dispatch. Cache implementation and measured build/idle improvements are complete and preserved in docs. The remaining outcome is observed cancellation behavior.
 

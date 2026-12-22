@@ -8,7 +8,7 @@ difficulty: high
 impact: high
 package: [indigo]
 tags: [local-inference, arm64, gpu, single-host, multi-host, os:linux, os:windows]
-status: planned
+status: ready
 execution: phased
 phase_budget_hours: 5
 ---
@@ -17,7 +17,7 @@ phase_budget_hours: 5
 
 ## Current evidence
 
-Reviewed 2026-12-22 UTC against checkout `f252803`, recent history, and the current README roadmap. The user identifies all three computers as compatible ARM64 GPU development systems. Actual installed resources, operating systems, free storage, model directories, and network connectivity require inventory. This review inspected repository evidence and did not connect to the three hosts.
+Reviewed 2026-12-22 UTC against checkout `fee79cc`, recent history, and the current README roadmap. No product implementation changed after `f252803`. The user identifies all three computers as compatible ARM64 GPU development systems. Actual installed resources, operating systems, free storage, model directories, and network connectivity require inventory. This review inspected repository evidence and did not connect to the three hosts.
 
 Dante already has recorded Linux ARM64 CPU and CUDA image acceptance, a routed 20B completion, and a GPU compute-process observation. Its approved GGUF files are GPT-OSS 20B Q4_K_M (11,624,759,488 bytes) and GPT-OSS 120B MXFP4 (63,387,346,208 bytes). The 120B file has a recorded hash but remains unqualified for serving. Vergil and Sparda model paths, installed software, and runtime behavior remain unverified. [Platform evidence](../docs/platform-support.md) and [approved fixture paths and hashes](../docs/inference-validation.md) are the baseline.
 

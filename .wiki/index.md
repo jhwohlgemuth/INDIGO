@@ -1,33 +1,41 @@
 # INDIGO planning portfolio
 
-## Executable plans
+## Portfolio order
 
-This portfolio contains 4 executable plans. Recommended execution order accounts for impact, readiness, remaining complexity, and verified evidence.
+This portfolio contains 3 executable plans and 1 proposed plan. Recommended execution order accounts for impact, readiness, remaining complexity, and verified evidence. The proposed plan is listed last and excluded from executable totals and priorities.
 
 | Order | Plan | Remaining outcome | Impact | Difficulty |
 | --- | --- | --- | --- | --- |
-| 1 | [Test model serving before releasing images](runtime-ci.md) | Run manual CPU model acceptance | high | medium |
-| 2 | [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md) | Qualify a standalone inference host or three model endpoints with an INDIGO gateway | high | high |
+| 1 | [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md) | Qualify a standalone inference host or three model endpoints with an INDIGO gateway | high | high |
+| 2 | [Test model serving before releasing images](runtime-ci.md) | Run manual CPU model acceptance | high | medium |
 | 3 | [Verify hosted PR supersession cancellation](build-and-runtime-efficiency.md) | Observe PR cancellation while push/manual work continues | medium | medium |
-| 4 | [Add optional Apple Silicon Uzu inference support](uzu-support.md) | Qualify and integrate a pinned native Uzu service | medium | high |
+| 4 | [Add optional Apple Silicon Uzu inference support](uzu-support.md) | Proposed: qualify and integrate a pinned native Uzu service | medium | high |
 
 ## Portfolio currency review
 
-Last full review was 2026-12-22 UTC. Reviewed all seven wiki files against checkout `f252803`, recent history, current Docker/Compose/Make configuration, router/client templates, startup seeding, shell/model checks, durable platform/performance/inference documentation, and the public GitHub Actions API. The worktree was clean at review start. CodeGraph was initialized during the review; it confirmed the planning-validator symbols but did not index the Dockerfile, init shell script, or workflow YAML, so those evidence files were inspected directly.
+Last full review was 2026-12-22 UTC. Reviewed the complete wiki portfolio against checkout `fee79cc`, recent history, current Docker/Compose/Make configuration, router/client templates, startup seeding, shell/model checks, durable platform/performance/inference documentation, and the public GitHub Actions API. The worktree was clean at review start. Commits after `f252803` changed only the wiki, CodeGraph metadata, and planning skill, not product implementation. CodeGraph confirmed the planning-validator symbols but did not index the Dockerfile, init shell script, or workflow YAML, so those evidence files were inspected directly.
 
 The public API confirms current successful Container history, zero cancelled workflow runs, and zero inference workflow runs. Historical cache reuse remains verified and preserved in [performance evidence](../docs/performance.md#hosted-ci-evidence-reviewed-2026-11-29). The last authenticated review returned zero registered runners; the local GitHub credential was expired during this review, so runner registration and repository permissions were not refreshed.
 
 Host access, actual Vergil/Sparda model inventories, tool-capable checkpoints, and current Uzu build/API behavior remain unresolved. The three inference hosts were not contacted in this review. Recorded [Dante/Windows/MLX acceptance](../docs/platform-support.md) remains durable baseline evidence, with scope and dates retained in that document. The single-host, fleet, and Uzu implementation files named by the plans remain absent.
 
-Every executable plan retains unfinished stable IDs and five-hour phase caps. FLT-10 separates larger-model qualification from Vergil baseline setup. All four plans retain unfinished acceptance outcomes, so none is retired.
+All three executable plans retain unfinished stable IDs and five-hour phase caps. FLT-10 separates larger-model qualification from Vergil baseline setup. Uzu remains proposed and contributes no executable work, effort, blocker, or priority entry. No plan is ready to retire.
+
+### Top 10 priorities
+
+| Rank | Plan | Next phase | Primary lock |
+| --- | --- | --- | --- |
+| **1** | [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md) | SGL-01 — qualify one accessible inference host | single-host-runtime |
+| **2** | [Test model serving before releasing images](runtime-ci.md) | TST-03 — blocked on a registered Linux ARM64 runner and readable fixture | inference-validation |
+| **3** | [Verify hosted PR supersession cancellation](build-and-runtime-efficiency.md) | EFF-03 — blocked on refreshed GitHub authentication and an authorized overlapping-run exercise | ci-workflow |
 
 ## Execution and blockers
 
 - SGL-01 can qualify any one accessible inference host; FLT-01 inventories all three. Host connection and file paths must be verified at phase entry.
 - TST-03 awaits Linux ARM64 runner registration, Docker, and the approved artifact at the workflow-selected path.
 - EFF-03 awaits refreshed GitHub authentication and authorization for an overlapping test-PR/control-run exercise. Admin/push permissions were verified in the prior review.
-- UZU-01 awaits a qualified Apple Silicon host, an explicit usable checkpoint, and source/toolchain access. Later Uzu phases depend on its pinned contract.
 - Preserve the independent one-computer path SGL-01 through SGL-03 and the three-host expansion. Their matching host write sets and shared documentation require serialization even when primary locks differ.
+- Uzu is proposed, not blocked executable work. Its UZU-01 sketch identifies the Mac, checkpoint, and source/toolchain evidence required before promotion.
 
 ## Navigation
 
@@ -37,8 +45,8 @@ Every executable plan retains unfinished stable IDs and five-hour phase caps. FL
 
 ## Planning convention
 
-Applied the installed [planning skill](../.agents/skills/planning/SKILL.md) and all four routed references. Plan creation dates now follow each file's first-add commit: 2026-10-22 for build efficiency and runtime CI, 2026-10-25 for Uzu support, and 2026-11-29 for the local-model fleet. Updated dates reflect this review. Tags already use canonical `os:` labels, and no phase-less Plan or non-Markdown planning asset exists in this checkout.
+Applied the installed [planning skill](../.agents/skills/planning/SKILL.md) and its plan, state, and rubric references. Plan creation dates follow each file's first-add commit: 2026-10-22 for build efficiency and runtime CI, 2026-10-25 for Uzu support, and 2026-11-29 for the local-model fleet. Updated dates reflect this review. Tags use canonical `os:` labels, no phase-less Plan or non-Markdown planning asset exists, and the implementation handoff is recorded in [progress.md](progress.md).
 
-Use `execution: phased` and `phase_budget_hours: 5` for executable plans. Indexes, network, and lanes are navigation records. Any future coordination Epic needs explicit coordination metadata, dated frontmatter, child-plan links, and no execution phases. At each planning session check scope currency; repeat a full review at least monthly while planning is active. Preserve durable evidence and remove completed phases. Retire a plan once all outcomes pass.
+Use `execution: phased` and `phase_budget_hours: 5` for executable plans. Derive committed plan status from the most urgent phase. Proposed plans remain last and outside executable counts, priorities, and phase tracking. Indexes, network, and lanes are navigation records. Any future coordination Epic needs explicit coordination metadata, a unique `E-` code, dated frontmatter, child-plan links, and no execution phases. At each planning session check scope currency; repeat a full review at least monthly while planning is active. Preserve durable evidence and remove completed phases. Retire a plan once all outcomes pass.
 
 Keep native CUDA inference on the inference hosts and workspace MCP tools with the selected checkout. Keep Uzu opt-in against the accepted MLX baseline. Keep model acquisition explicit and resource defaults grounded in measurements.

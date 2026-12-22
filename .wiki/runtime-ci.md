@@ -8,7 +8,7 @@ difficulty: medium
 impact: high
 package: [indigo]
 tags: [runtime-ci, arm64, os:linux, os:windows]
-status: planned
+status: blocked
 execution: phased
 phase_budget_hours: 5
 ---
@@ -17,7 +17,7 @@ phase_budget_hours: 5
 
 ## Current evidence
 
-Reviewed 2026-12-22 UTC against `f252803`, current workflows/scripts, durable evidence, recent history, and the public GitHub Actions API. `.github/workflows/inference.yml` and `scripts/inference-smoke.sh` remain committed. The workflow selects a Linux ARM64 self-hosted runner labeled `indigo-inference` and hard-coded approved fixture paths. The public API reports zero inference workflow runs; the last authenticated review reported zero registered repository runners, and the expired local GitHub credential prevented refreshing that private inventory. Direct Dante CPU/GPU and Windows CUDA results remain recorded in [platform evidence](../docs/platform-support.md) and [CPU fixture evidence](../docs/inference-validation.md).
+Reviewed 2026-12-22 UTC against `fee79cc`, current workflows/scripts, durable evidence, recent history, and the public GitHub Actions API. No product implementation changed after `f252803`. `.github/workflows/inference.yml` and `scripts/inference-smoke.sh` remain committed. The workflow selects a Linux ARM64 self-hosted runner labeled `indigo-inference` and hard-coded approved fixture paths. The public API reports zero inference workflow runs; the last authenticated review reported zero registered repository runners, and the expired local GitHub credential prevented refreshing that private inventory. Direct Dante CPU/GPU and Windows CUDA results remain recorded in [platform evidence](../docs/platform-support.md) and [CPU fixture evidence](../docs/inference-validation.md).
 
 ## Boundaries and decisions
 

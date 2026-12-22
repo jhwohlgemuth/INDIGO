@@ -4,10 +4,6 @@ Only phase prerequisites are blockers. Integration-lock conflicts require serial
 
 Reviewed 2026-12-22 UTC. See the [portfolio index](index.md) and [execution lanes](parallel-execution.md). Evidence and phase details live in the linked plans.
 
-## [Test model serving before releasing images](runtime-ci.md)
-
-- TST-03: Register a Linux ARM64 runner with Docker, the `indigo-inference` label, and the approved fixture at the workflow-selected path. The public API currently returns zero inference runs; the last authenticated inventory returned zero runners.
-
 ## [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md)
 
 - SGL-01: Access to any one inference host and a suitable existing local GGUF
@@ -25,14 +21,14 @@ Reviewed 2026-12-22 UTC. See the [portfolio index](index.md) and [execution lane
 - FLT-08: FLT-07; agreed maintenance window
 - FLT-09: FLT-08; durable evidence for all acceptance criteria
 
-## [Add optional Apple Silicon Uzu inference support](uzu-support.md)
+## [Test model serving before releasing images](runtime-ci.md)
 
-- UZU-01: Qualified Apple Silicon Mac, usable Uzu-format checkpoint, and upstream source/toolchain access; accepted MLX baseline is recorded in `docs/platform-support.md`
-- UZU-02: UZU-01 and its recorded immutable source/toolchain/checkpoint contract
-- UZU-03: UZU-02
-- UZU-04: UZU-03
-- UZU-05: UZU-04; qualified Mac/Docker host and approved checkpoint
+- TST-03: Register a Linux ARM64 runner with Docker, the `indigo-inference` label, and the approved fixture at the workflow-selected path. The public API currently returns zero inference runs; the last authenticated inventory returned zero runners.
 
 ## [Verify hosted PR supersession cancellation](build-and-runtime-efficiency.md)
 
 - EFF-03: Refreshed GitHub authentication, an authorized test-owned PR, and overlapping hosted PR/control runs. Admin/push permissions were verified in the prior review.
+
+## Proposed: [Add optional Apple Silicon Uzu inference support](uzu-support.md)
+
+Uzu phases are proposal sketches, not executable prerequisites or blockers. Promotion requires a qualified Apple Silicon Mac, a usable Uzu-format checkpoint, upstream source/toolchain access, and a phase-test review of every remaining sketch.
