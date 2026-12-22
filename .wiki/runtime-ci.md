@@ -2,8 +2,8 @@
 type: Plan
 title: Test model serving before releasing images
 description: Publish the manual CPU model-serving acceptance result with explicit GPU coverage status.
-created: "2026-11-29"
-updated: "2026-12-10"
+created: "2026-10-22"
+updated: "2026-12-22"
 difficulty: medium
 impact: high
 package: [indigo]
@@ -17,7 +17,7 @@ phase_budget_hours: 5
 
 ## Current evidence
 
-Reviewed 2026-11-29 against `6814f0f`, current workflows/scripts, durable evidence, and live GitHub API/job logs. Verified that `.github/workflows/inference.yml` and `scripts/inference-smoke.sh` are committed. The workflow selects a Linux ARM64 self-hosted runner labeled `indigo-inference` and hard-coded approved fixture paths. The API reports zero registered repository runners and zero inference workflow runs. Direct Dante CPU/GPU and Windows CUDA results are recorded in [platform evidence](../docs/platform-support.md) and [CPU fixture evidence](../docs/inference-validation.md).
+Reviewed 2026-12-22 UTC against `f252803`, current workflows/scripts, durable evidence, recent history, and the public GitHub Actions API. `.github/workflows/inference.yml` and `scripts/inference-smoke.sh` remain committed. The workflow selects a Linux ARM64 self-hosted runner labeled `indigo-inference` and hard-coded approved fixture paths. The public API reports zero inference workflow runs; the last authenticated review reported zero registered repository runners, and the expired local GitHub credential prevented refreshing that private inventory. Direct Dante CPU/GPU and Windows CUDA results remain recorded in [platform evidence](../docs/platform-support.md) and [CPU fixture evidence](../docs/inference-validation.md).
 
 ## Boundaries and decisions
 

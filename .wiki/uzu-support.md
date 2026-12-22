@@ -2,13 +2,13 @@
 type: Plan
 title: Add optional Apple Silicon Uzu inference support
 description: An Apple Silicon user can opt into a native Uzu server through INDIGO's existing OpenAI-compatible router, measured against the accepted MLX baseline.
-created: "2026-11-29"
-updated: "2026-11-29"
+created: "2026-10-25"
+updated: "2026-12-22"
 difficulty: high
 impact: medium
 package: [indigo]
 tags: [uzu, apple-silicon, inference, arm64, os:macos]
-status: waiting-on-validation
+status: proposed
 execution: phased
 phase_budget_hours: 5
 ---
@@ -17,7 +17,7 @@ phase_budget_hours: 5
 
 ## Current evidence
 
-Reviewed 2026-11-29 against `6814f0f`, current Makefile, router seeder, model/client templates, and recorded [platform evidence](../docs/platform-support.md). The repository contains the qualified MLX path and recorded Qwen3 streaming/tool/client/restart acceptance. Uzu scripts, templates, Compose overlay, and evaluation document named in the phases are absent. Host checkpoint and source/toolchain availability remain unverified during this review.
+Reviewed 2026-12-22 UTC against `f252803`, the current Makefile, router seeder, model/client templates, recent history, and recorded [platform evidence](../docs/platform-support.md). The repository contains the qualified MLX path and recorded Qwen3 streaming/tool/client/restart acceptance. Uzu scripts, templates, Compose overlay, and evaluation document named in the phases remain absent. Host checkpoint and source/toolchain availability remain unverified during this review.
 
 UZU-01 must open the selected revision's [upstream documentation](https://github.com/trymirai/uzu), server source, toolchain, and checkpoint metadata to establish the current format, build command, endpoints, readiness behavior, streaming/tool contract, and concurrency. Historical upstream observations are qualification questions until reproduced at the pinned revision.
 

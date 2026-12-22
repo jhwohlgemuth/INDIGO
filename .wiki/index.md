@@ -13,11 +13,11 @@ This portfolio contains 4 executable plans. Recommended execution order accounts
 
 ## Portfolio currency review
 
-Last full review was 2026-11-29 UTC. Reviewed all seven wiki files against checkout `6814f0f`, recent history, current Docker/Compose/Make configuration, router/client templates, startup seeding, shell/model checks, and durable platform/performance/inference documentation. The worktree already contained the README roadmap and ongoing wiki changes. No CodeGraph directory exists.
+Last full review was 2026-12-22 UTC. Reviewed all seven wiki files against checkout `f252803`, recent history, current Docker/Compose/Make configuration, router/client templates, startup seeding, shell/model checks, durable platform/performance/inference documentation, and the public GitHub Actions API. The worktree was clean at review start. CodeGraph was initialized during the review; it confirmed the planning-validator symbols but did not index the Dockerfile, init shell script, or workflow YAML, so those evidence files were inspected directly.
 
-Live read-only GitHub checks verified current Container jobs/logs, the two successful historical build/cache logs, all twelve returned PR runs, runner registration, inference run history, and repository permissions. Historical cache reuse is verified and preserved in [performance evidence](../docs/performance.md#hosted-ci-evidence-reviewed-2026-11-29). No PR cancellation result was found. Zero registered runners and zero manual inference runs were returned.
+The public API confirms current successful Container history, zero cancelled workflow runs, and zero inference workflow runs. Historical cache reuse remains verified and preserved in [performance evidence](../docs/performance.md#hosted-ci-evidence-reviewed-2026-11-29). The last authenticated review returned zero registered runners; the local GitHub credential was expired during this review, so runner registration and repository permissions were not refreshed.
 
-Host access, actual Vergil/Sparda model inventories, tool-capable checkpoints, and current Uzu build/API behavior remain unresolved. The three inference hosts were not contacted in this review. Recorded [Dante/Windows/MLX acceptance](../docs/platform-support.md) remains durable baseline evidence, with scope and dates retained in that document.
+Host access, actual Vergil/Sparda model inventories, tool-capable checkpoints, and current Uzu build/API behavior remain unresolved. The three inference hosts were not contacted in this review. Recorded [Dante/Windows/MLX acceptance](../docs/platform-support.md) remains durable baseline evidence, with scope and dates retained in that document. The single-host, fleet, and Uzu implementation files named by the plans remain absent.
 
 Every executable plan retains unfinished stable IDs and five-hour phase caps. FLT-10 separates larger-model qualification from Vergil baseline setup. All four plans retain unfinished acceptance outcomes, so none is retired.
 
@@ -25,7 +25,7 @@ Every executable plan retains unfinished stable IDs and five-hour phase caps. FL
 
 - SGL-01 can qualify any one accessible inference host; FLT-01 inventories all three. Host connection and file paths must be verified at phase entry.
 - TST-03 awaits Linux ARM64 runner registration, Docker, and the approved artifact at the workflow-selected path.
-- EFF-03 awaits authorization for an overlapping test-PR/control-run exercise. GitHub authentication and admin/push permissions are verified.
+- EFF-03 awaits refreshed GitHub authentication and authorization for an overlapping test-PR/control-run exercise. Admin/push permissions were verified in the prior review.
 - UZU-01 awaits a qualified Apple Silicon host, an explicit usable checkpoint, and source/toolchain access. Later Uzu phases depend on its pinned contract.
 - Preserve the independent one-computer path SGL-01 through SGL-03 and the three-host expansion. Their matching host write sets and shared documentation require serialization even when primary locks differ.
 
@@ -37,7 +37,7 @@ Every executable plan retains unfinished stable IDs and five-hour phase caps. FL
 
 ## Planning convention
 
-Applied the installed [planning skill](../.agents/skills/planning/SKILL.md) and all four routed references. Compared them with the [official current guide](https://www.jasonwohlgemuth.com/okf-plan-browser/planning), its current skill entrypoint, lifecycle, five-hour slices, templates, portfolio review, and evidence-review reference. The official version additionally requires dates, canonical OS tags, and an `Order | Plan` ranking table. Dates were first adopted on 2026-11-29 for each existing Plan, using that same current UTC date for both `created` and `updated`.
+Applied the installed [planning skill](../.agents/skills/planning/SKILL.md) and all four routed references. Plan creation dates now follow each file's first-add commit: 2026-10-22 for build efficiency and runtime CI, 2026-10-25 for Uzu support, and 2026-11-29 for the local-model fleet. Updated dates reflect this review. Tags already use canonical `os:` labels, and no phase-less Plan or non-Markdown planning asset exists in this checkout.
 
 Use `execution: phased` and `phase_budget_hours: 5` for executable plans. Indexes, network, and lanes are navigation records. Any future coordination Epic needs explicit coordination metadata, dated frontmatter, child-plan links, and no execution phases. At each planning session check scope currency; repeat a full review at least monthly while planning is active. Preserve durable evidence and remove completed phases. Retire a plan once all outcomes pass.
 

@@ -3,7 +3,7 @@ type: Plan
 title: Use local models on one or three ARM64 GPU hosts
 description: Qualify one self-contained ARM64 development host or three independent model endpoints with a workspace-local INDIGO gateway, measured limits, and recoverable operations.
 created: "2026-11-29"
-updated: "2026-11-29"
+updated: "2026-12-22"
 difficulty: high
 impact: high
 package: [indigo]
@@ -17,15 +17,15 @@ phase_budget_hours: 5
 
 ## Current evidence
 
-Reviewed 2026-11-29 against checkout `6814f0f` and the current README roadmap. The user identifies all three computers as compatible ARM64 GPU development systems. Actual installed resources, operating systems, free storage, model directories, and network connectivity require inventory. This review inspected repository evidence and did not connect to the three hosts.
+Reviewed 2026-12-22 UTC against checkout `f252803`, recent history, and the current README roadmap. The user identifies all three computers as compatible ARM64 GPU development systems. Actual installed resources, operating systems, free storage, model directories, and network connectivity require inventory. This review inspected repository evidence and did not connect to the three hosts.
 
 Dante already has recorded Linux ARM64 CPU and CUDA image acceptance, a routed 20B completion, and a GPU compute-process observation. Its approved GGUF files are GPT-OSS 20B Q4_K_M (11,624,759,488 bytes) and GPT-OSS 120B MXFP4 (63,387,346,208 bytes). The 120B file has a recorded hash but remains unqualified for serving. Vergil and Sparda model paths, installed software, and runtime behavior remain unverified. [Platform evidence](../docs/platform-support.md) and [approved fixture paths and hashes](../docs/inference-validation.md) are the baseline.
 
-INDIGO pins llama-swap 277 and llama.cpp revision `8642541b255bfb5dc39cd351a178be09013a55d6`. The MLX configuration already uses explicit peers, and first-run seeding preserves existing router and OpenCode files. The seeder currently accepts only `llama` and `mlx` modes. The current default client template declares one model. A fleet mode requires configuration and client integration work. Inspect `config/llama-swap/mlx.yaml`, `config/agents/opencode.json`, and `rootfs/etc/cont-init.d/20-indigo-agent-config` during implementation.
+INDIGO pins llama-swap 281 and llama.cpp revision `8642541b255bfb5dc39cd351a178be09013a55d6`. The MLX configuration already uses explicit peers, and first-run seeding preserves existing router and OpenCode files. The seeder currently accepts only `llama` and `mlx` modes. The current default client template declares one model. A fleet mode requires configuration and client integration work. Inspect `config/llama-swap/mlx.yaml`, `config/agents/opencode.json`, and `rootfs/etc/cont-init.d/20-indigo-agent-config` during implementation.
 
 The operator-managed single-host examples, fleet overlay/templates, acceptance probe, and host qualification documents named below are absent. The README contains a roadmap, so these phases remain implementation/qualification work. Large-model qualification is isolated in FLT-10 after Vergil's baseline endpoint to keep those outcomes independently bounded.
 
-Upstream documents qualified peer IDs and explicit model lists. Validate the proposed subset against installed version 277 before committing configuration. The moving upstream example includes additional routing features whose availability in 277 must be checked separately. [Upstream peer configuration](https://github.com/mostlygeek/llama-swap/blob/main/docs/config.example.yaml)
+Upstream documents qualified peer IDs and explicit model lists. Validate the proposed subset against installed version 281 before committing configuration. The moving upstream example includes additional routing features whose availability in 281 must be checked separately. [Upstream peer configuration](https://github.com/mostlygeek/llama-swap/blob/main/docs/config.example.yaml)
 
 ## One-computer path
 
@@ -40,7 +40,7 @@ flowchart LR
 
 Use the existing single-model configuration to establish a baseline. Then qualify an operator-managed local multi-model router configuration and matching OpenCode model entries. Keep the existing `llama` router mode and persist the user-managed files. A daily general/coding model and an optional larger reasoning model are candidate roles whose actual weights come from the selected host's inventory.
 
-Start with one loaded model, one parallel slot, and 4K context. Qualify sequential swapping against pinned llama-swap 277, including GPU memory release and cold-load latency. Increase context, concurrency, or simultaneous model residency only after measuring the complete host budget. Include the checkout's MCP indexing load, Notebook services, KV cache, runtime buffers, and OS reserve. Schedule larger-model reviews and batch work around interactive use.
+Start with one loaded model, one parallel slot, and 4K context. Qualify sequential swapping against pinned llama-swap 281, including GPU memory release and cold-load latency. Increase context, concurrency, or simultaneous model residency only after measuring the complete host budget. Include the checkout's MCP indexing load, Notebook services, KV cache, runtime buffers, and OS reserve. Schedule larger-model reviews and batch work around interactive use.
 
 Use local model IDs such as `gpt-oss-20b-q4km`, selected in OpenCode as `indigo/gpt-oss-20b-q4km`. Record a mapping to later fleet IDs such as `dante/gpt-oss-20b-q4km` if expanding. The single-host completion gate covers that selected computer, a usable daily model, model selection for additional qualified files, workspace tool use, and local recovery. Fleet acceptance remains a separate expansion outcome.
 
@@ -86,7 +86,7 @@ These are starting assignments. Final defaults follow quality and latency result
 - Distributed model execution across GPU hosts is a separate possible follow-up. It needs a measured high-speed network topology, compatible runtime, checkpoint format, and a workload that benefits. The current plan's memory budgets apply separately to each host.
 - Reuse llama-swap peers, local GGUF mounts, image targets, startup preservation, and the fixed internal port 10732. Introduce a `fleet` router mode and dedicated fleet state so users can opt into aggregation.
 - Reuse existing weights. Each host mounts its model directory read-only. Record the exact artifact selected for each role. Keep endpoints usable individually while adding the workspace gateway.
-- Keep client selection explicit initially. Any later shared alias, replica selection, or automatic failover needs a version-277 capability check, identical-contract policy, and failure tests before introduction. Failed streaming responses surface an error so the user can choose a healthy route. Agent tool execution is not automatically replayed.
+- Keep client selection explicit initially. Any later shared alias, replica selection, or automatic failover needs a version-281 capability check, identical-contract policy, and failure tests before introduction. Failed streaming responses surface an error so the user can choose a healthy route. Agent tool execution is not automatically replayed.
 - Qualify structured tool calls using the actual pinned llama.cpp server and each checkpoint. Record reasoning-channel handling, streamed tool-call assembly, tool IDs, and tool-result continuation. A simple `READY` response establishes the first gate only.
 - Register only passing models in OpenCode. Gortex, CodeGraph, and filesystem MCP operate on the developer's workspace. Enabling those tools on an inference host requires a separate intentional workspace configuration.
 
@@ -216,12 +216,12 @@ Use a small coding task with an independently checkable result, a structured too
 
 - Status: planned
 - Budget: 5 active hours maximum
-- Prerequisites: FLT-02, FLT-03, FLT-04; verified version-277 peer schema and private transport
+- Prerequisites: FLT-02, FLT-03, FLT-04; verified version-281 peer schema and private transport
 - Exact write set: `config/llama-swap/fleet.example.yaml`, `compose/fleet.yaml`, `docs/local-model-fleet.md`
 - Primary integration lock: fleet-gateway
 - Outcome: Add an opt-in CPU gateway overlay with testable explicit peers/model IDs and isolated router state. An operator-managed fleet config works with the current image before first-run seeding automation lands. Publish the local endpoint on loopback and use each host's qualified transport/address.
 - Focused validation: Compose rendering, actual container-to-host connectivity, three model listings and routed requests, duplicate model IDs on separate peers, credential failure, gateway restart, and one peer stopped while the remaining two serve requests.
-- Handoff: Record a tested minimal config and commands, plus the exact peer/schema subset supported by 277. Any required dependency upgrade becomes a separate repair phase.
+- Handoff: Record a tested minimal config and commands, plus the exact peer/schema subset supported by 281. Any required dependency upgrade becomes a separate repair phase.
 
 ## FLT-06 — Make fleet selection usable from OpenCode
 

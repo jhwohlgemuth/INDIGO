@@ -4,10 +4,10 @@ This is a scheduling reference, not authorization to start agents or product cha
 
 ## High impact implementation queue
 
-Reviewed 2026-11-29 UTC. The [portfolio review](index.md) records evidence scope and blockers. The API reports zero registered runners and zero inference workflow runs. Historical cache reuse is verified, while EFF-03 retains cancellation validation. Host inventories remain unverified during this review.
+Reviewed 2026-12-22 UTC. The [portfolio review](index.md) records evidence scope and blockers. The public API reports zero inference workflow runs and zero cancelled workflow runs; the last authenticated inventory reported zero registered runners. Historical cache reuse is verified, while EFF-03 retains cancellation validation. Host inventories remain unverified during this review.
 
 1. For one computer, run SGL-01 through SGL-03 on any accessible inference host. For three computers, start FLT-01 and reuse matching single-host evidence. FLT-02, FLT-03, and FLT-04 have independent host write sets. FLT-10 qualifies Vergil's larger model after its baseline. FLT-05 integrates the baseline endpoints; FLT-07 waits for the larger-model verdict.
-2. Run EFF-03 when test-PR authorization and overlapping hosted runs are available.
+2. Run EFF-03 when GitHub authentication is refreshed and test-PR authorization and overlapping hosted runs are available.
 3. Run TST-03 when a matching runner is registered and its fixture path is verified. Coordinate Docker/memory/GPU resources when CI shares an inference host.
 4. Run UZU-01 when its Mac, checkpoint, and source/toolchain prerequisites are available.
 
@@ -36,4 +36,4 @@ The next implementation handoff for each phase is its plan's `Outcome` and `Focu
 | [UZU-03](uzu-support.md) | router-config-seeding | UZU-02 |
 | [UZU-04](uzu-support.md) | mac-mode-orchestration | UZU-03 |
 | [UZU-05](uzu-support.md) | mac-inference-validation | UZU-04 and qualified Mac host/checkpoint |
-| [EFF-03](build-and-runtime-efficiency.md) | ci-workflow | Blocked — authorized test PR and overlapping PR/control runs |
+| [EFF-03](build-and-runtime-efficiency.md) | ci-workflow | Blocked — refresh GitHub authentication, then obtain an authorized test PR and overlapping PR/control runs |

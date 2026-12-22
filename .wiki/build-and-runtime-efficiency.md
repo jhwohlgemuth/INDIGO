@@ -2,8 +2,8 @@
 type: Plan
 title: Verify hosted PR supersession cancellation
 description: Complete hosted evidence for PR-only cancellation while preserving push and manual-dispatch runs.
-created: "2026-11-29"
-updated: "2026-12-10"
+created: "2026-10-22"
+updated: "2026-12-22"
 difficulty: medium
 impact: medium
 package: [indigo]
@@ -17,9 +17,9 @@ phase_budget_hours: 5
 
 ## Current evidence
 
-Reviewed 2026-11-29 against `6814f0f`, `.github/workflows/container.yml`, [durable performance measurements](../docs/performance.md), and live GitHub records. Scoped cache import/export and PR-only `cancel-in-progress` are implemented. Successful hosted runs [41670715297](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41670715297) and [41695970085](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41695970085) establish historical cache reuse through an imported cache manifest and subsequent `CACHED` layers. The inspected API returned twelve PR runs and no cancelled result.
+Reviewed 2026-12-22 UTC against `f252803`, `.github/workflows/container.yml`, [durable performance measurements](../docs/performance.md), recent repository history, and the public GitHub Actions API. Scoped cache import/export and PR-only `cancel-in-progress` remain implemented. Successful hosted runs [41670715297](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41670715297) and [41695970085](https://github.com/jhwohlgemuth/INDIGO/actions/runs/41695970085) establish historical cache reuse through an imported cache manifest and subsequent `CACHED` layers. The current public API returns no cancelled workflow run, so runtime cancellation remains unverified.
 
-Authentication and repository admin/push permissions are verified. Cache implementation and measured build/idle improvements are complete and preserved in docs. The remaining outcome is observed cancellation behavior.
+Authentication and repository admin/push permissions were verified in the prior review; the local GitHub credential is now expired and must be refreshed before dispatch. Cache implementation and measured build/idle improvements are complete and preserved in docs. The remaining outcome is observed cancellation behavior.
 
 ## Boundaries and decisions
 
@@ -27,7 +27,7 @@ Retain scoped cache reuse, PR-only supersession cancellation, and opt-in minimal
 
 ## Dependencies
 
-EFF-03 needs an authorized test PR and a run that remains active for a superseding push. Hosted scheduling and authorization remain external prerequisites.
+EFF-03 needs refreshed GitHub authentication, an authorized test PR, and a run that remains active for a superseding push. Hosted scheduling and authorization remain external prerequisites.
 
 ## Acceptance criteria
 
@@ -43,7 +43,7 @@ Inspect paired PR runs and the protected control through GitHub records. Source 
 
 - Status: blocked
 - Budget: 5 active hours maximum
-- Prerequisites: authorization to create or update a test-owned PR; hosted run and control run available for overlap
+- Prerequisites: refreshed GitHub authentication; authorization to create or update a test-owned PR; hosted run and control run available for overlap
 - Exact write set: test-owned PR branch and GitHub Actions runs for `jhwohlgemuth/INDIGO`; `docs/performance.md`
 - Primary integration lock: ci-workflow
 - Outcome: Record superseded-PR cancellation and unaffected push/manual work using the implemented concurrency policy.

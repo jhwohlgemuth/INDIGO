@@ -2,11 +2,11 @@
 
 Only phase prerequisites are blockers. Integration-lock conflicts require serialization, not prerequisite edges. External host, model, registry and fixture availability is required where named; waiting does not consume active budgets.
 
-Reviewed 2026-11-29 UTC. See the [portfolio index](index.md) and [execution lanes](parallel-execution.md). Evidence and phase details live in the linked plans.
+Reviewed 2026-12-22 UTC. See the [portfolio index](index.md) and [execution lanes](parallel-execution.md). Evidence and phase details live in the linked plans.
 
 ## [Test model serving before releasing images](runtime-ci.md)
 
-- TST-03: Register a Linux ARM64 runner with Docker, the `indigo-inference` label, and the approved fixture at the workflow-selected path. API currently returns zero runners and zero inference runs.
+- TST-03: Register a Linux ARM64 runner with Docker, the `indigo-inference` label, and the approved fixture at the workflow-selected path. The public API currently returns zero inference runs; the last authenticated inventory returned zero runners.
 
 ## [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md)
 
@@ -35,4 +35,4 @@ Reviewed 2026-11-29 UTC. See the [portfolio index](index.md) and [execution lane
 
 ## [Verify hosted PR supersession cancellation](build-and-runtime-efficiency.md)
 
-- EFF-03: Authorized test-owned PR and overlapping hosted PR/control runs. Authentication and admin/push permissions are verified.
+- EFF-03: Refreshed GitHub authentication, an authorized test-owned PR, and overlapping hosted PR/control runs. Admin/push permissions were verified in the prior review.
