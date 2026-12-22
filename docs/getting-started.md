@@ -79,8 +79,35 @@ Use `acorn download model` when the GGUF file is not already present.
 
 ## 3. Point INDIGO at the file
 
-Choose a simple router alias and set the model path inside the container. Edit
-the optional overrides at the bottom of `.env`:
+Generate a private local configuration. The script finds the model
+automatically when exactly one GGUF exists below `.indigo/models`:
+
+```powershell
+# Windows
+.\scripts\configure.ps1
+```
+
+```shell
+# Linux or macOS
+bash scripts/configure.sh
+```
+
+The scripts create the ignored `.env.local` file without changing the tracked
+`.env`. They select a router alias from the filename, use a 4,096-token context
+and one inference slot, and keep the quick-start workspace and router state
+below `.indigo/quickstart`.
+
+If more than one model is present, select one explicitly:
+
+```powershell
+.\scripts\configure.ps1 .\.indigo\models\Qwen2.5-0.5B-Instruct-Q4_K_M.gguf
+```
+
+```shell
+bash scripts/configure.sh .indigo/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf
+```
+
+The generated values are equivalent to these manual overrides:
 
 ```dotenv
 INDIGO_DEFAULT_MODEL=qwen2.5-0.5b-instruct
@@ -96,33 +123,36 @@ INDIGO_DEFAULT_MODEL_PATH=/home/nonroot/.models/Qwen2.5-0.5B-Instruct-Q4_K_M.ggu
 
 The alias accepts letters, numbers, dots, underscores, and hyphens. The path
 must be below `/home/nonroot/.models`, which maps to `.indigo/models` in the
-default Compose deployment.
+generated quick-start configuration.
 
 Validate the environment and rendered Compose configuration before startup:
 
 ```shell
-make check-env
-docker compose config --quiet
+docker compose --env-file .env.local \
+  -f compose.yaml -f compose/minimal.yaml config --quiet
 ```
 
 ## 4. Start INDIGO
 
-With NVIDIA container support:
+For the beginner quick-start on a host with NVIDIA container support:
 
 ```shell
-make up
+docker compose --env-file .env.local \
+  -f compose.yaml -f compose/minimal.yaml up --detach
 ```
 
 Without NVIDIA container support:
 
 ```shell
-make up-cpu
+docker compose --env-file .env.local \
+  -f compose.yaml -f compose/minimal.yaml -f compose/cpu.yaml up --detach
 ```
 
 Follow initialization when needed:
 
 ```shell
-make logs
+docker compose --env-file .env.local \
+  -f compose.yaml -f compose/minimal.yaml logs --follow
 ```
 
 Use `Ctrl-C` to stop following logs; it does not stop the stack.
@@ -132,7 +162,8 @@ Use `Ctrl-C` to stop following logs; it does not stop the stack.
 ### Container started
 
 ```shell
-make ps
+docker compose --env-file .env.local \
+  -f compose.yaml -f compose/minimal.yaml ps
 ```
 
 Running or healthy status proves that the container and required supervised
@@ -175,7 +206,8 @@ Full Compose enables its optional services and seeds OpenCode with the selected
 router alias on first start. Exercise that default without a model override:
 
 ```shell
-docker compose exec -T indigo \
+docker compose --env-file .env.local \
+  -f compose.yaml -f compose/minimal.yaml exec -T indigo \
   opencode run --format json "Reply with exactly OPENCODE_INDIGO_READY"
 ```
 
@@ -191,12 +223,11 @@ The first-run MCP entries follow the services selected at that time:
 - `compose/minimal.yaml` and the lean direct-image command disable them;
 - changing modes later does not rewrite an existing OpenCode file.
 
-CodeGraph builds an index for the selected project on initialization, for
-example `docker compose exec indigo codegraph init /home/nonroot/dev/my-repo`.
-Gortex tracks repositories on request, for example
-`docker compose exec indigo gortex track /home/nonroot/dev/my-repo`; its graph
-state persists in the `gortex` volume. Neither tool scans projects during image
-build.
+CodeGraph builds an index for the selected project on initialization. Gortex
+tracks repositories on request; its graph state persists in the `gortex`
+volume. Neither tool scans projects during image build. These tools are off in
+the beginner minimal configuration; the full deployment documentation covers
+enabling and invoking them.
 
 Before tracking with Gortex, inspect the repository's `.gortex.yaml`. The pinned
 upstream release has a published high-severity issue in repo-local index
@@ -206,7 +237,8 @@ available. See [GHSA-ccjq-25j8-m4ph](https://github.com/zzet/gortex/security/adv
 ## 7. Stop the stack
 
 ```shell
-make down
+docker compose --env-file .env.local \
+  -f compose.yaml -f compose/minimal.yaml down
 ```
 
 This removes the Compose container and network but preserves named volumes and

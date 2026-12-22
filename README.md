@@ -15,6 +15,27 @@ New users should follow the [verified first-response guide](docs/getting-started
 It covers model acquisition, configuration, service readiness, one real chat
 completion, and the first OpenCode request.
 
+For a small local trial, download one model and let INDIGO write a private
+`.env.local` configuration. No shell variables or tracked files need to be
+edited:
+
+```powershell
+# Windows
+.\scripts\model-download.ps1
+.\scripts\configure.ps1
+docker compose --env-file .env.local -f compose.yaml -f compose/minimal.yaml up --detach
+```
+
+```shell
+# Linux or macOS, after downloading one GGUF below .indigo/models
+bash scripts/configure.sh
+docker compose --env-file .env.local -f compose.yaml -f compose/minimal.yaml up --detach
+```
+
+The configuration scripts discover the model when exactly one GGUF is present,
+select conservative trial settings, and isolate writable state below
+`.indigo/quickstart`. Pass a model path when more than one GGUF is available.
+
 - [Getting started](docs/getting-started.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Platform evidence](docs/platform-support.md)
@@ -236,6 +257,11 @@ ports, and publish address. Validate it after editing:
 ```shell
 make check-env
 ```
+
+New users should leave `.env` unchanged and generate the ignored `.env.local`
+file with `scripts/configure.ps1` or `scripts/configure.sh`. The base file is
+the release contract; `.env.local` contains the selected model and conservative
+host-specific quick-start settings.
 
 Compose bind-mounts these host-visible paths by default:
 
