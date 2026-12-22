@@ -2,7 +2,20 @@
 
 Only phase prerequisites are blockers. Integration-lock conflicts require serialization, not prerequisite edges. External host, model, registry and fixture availability is required where named; waiting does not consume active budgets.
 
-Reviewed 2026-12-22 UTC. See the [portfolio index](index.md) and [execution lanes](parallel-execution.md). Evidence and phase details live in the linked plans.
+Reviewed 2026-12-22 UTC against `af5f9f1`. See the [portfolio index](index.md) and [execution lanes](parallel-execution.md). Evidence and phase details live in the linked plans.
+
+## [Make INDIGO a one-command local application](rust-cli-helper.md)
+
+- HLP-01: No phase prerequisite; pinned Rust toolchain and dependency downloads must be available at execution time
+- HLP-02: HLP-01
+- HLP-03: HLP-01
+- HLP-04: HLP-02, HLP-03; compatible ACORN executable or an already-downloaded local GGUF for acceptance
+- HLP-05: HLP-02, HLP-03, HLP-04
+- HLP-06: HLP-05; current Windows Docker Desktop host and approved small GGUF
+- HLP-07: HLP-05; accessible Linux x86_64 and ARM64 hosts plus published native CPU/CUDA images and approved fixtures
+- HLP-08: HLP-05; accessible Intel and Apple Silicon Macs plus accepted MLX/native prerequisites and published compatible images
+- HLP-09: HLP-06, HLP-07, HLP-08; release publishing and provenance permissions
+- HLP-10: HLP-09; published artifacts remain installable during fresh-user walkthroughs
 
 ## [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md)
 
