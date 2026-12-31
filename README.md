@@ -90,6 +90,7 @@ model-serving evidence by itself.
 | Full Compose | `make up` | Starts the full stack with host-visible workspace, model, and router paths |
 | CPU launch | `make up-cpu` | Removes the GPU reservation; the current image still contains CUDA dependencies |
 | Docker-managed storage | `make up-isolated` | Replaces the workspace, model, and router bind mounts with named volumes |
+| Root user | `make up-root` | Runs the `-root` image as UID 0 with separate named volumes; see [Root-user image](#root-user-image) |
 | Minimal | `docker compose -f compose.yaml -f compose/minimal.yaml up -d` | Disables optional workspace and context services |
 | Apple Silicon MLX | `make up-mlx` | Runs `mlx-lm` on macOS and the ARM64 INDIGO router in Docker Desktop |
 
@@ -111,6 +112,31 @@ docker run -dit --name indigo --hostname indigo \
 This lean direct-image mode leaves Pinokio and all MCP services off. On a
 CPU-only host, omit `--gpus all`; this changes only the
 runtime GPU request.
+
+### Root-user image
+
+`make build` also produces a `<version>-root` image that runs every service as
+root. Use it only when a tool cannot work as `nonroot`, which already has
+passwordless `sudo`. The nonroot image remains the default.
+
+```shell
+make build
+make up-root
+```
+
+`HOME` stays `/home/nonroot`, so paths match the default image. `make up-root`
+replaces the running container in the same Compose project and uses its own
+named volumes. The workspace, model, and router directories are still shared
+with the host, so on Linux new files there belong to root. Add
+`compose/isolated.yaml` to avoid that. For the standalone path, use a separate
+instance name so the volumes stay separate:
+
+```shell
+make run IMAGE_REF=ghcr.io/jhwohlgemuth/indigo:0.1.4-root CONTAINER=indigo-root
+```
+
+Agents, notebooks, and MCP tools all gain root inside this container. Do not
+combine it with wider port publishing or extra container privileges.
 
 ## If you have one inference host
 

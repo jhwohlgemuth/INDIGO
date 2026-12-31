@@ -282,4 +282,15 @@ RUN find /etc/services.d /etc/cont-init.d -type f -exec sed -i 's/\r$//' {} + \
     && llama-server --version
 USER "${USER_NAME}"
 
+# Opt-in variant of the selected backend that runs every service as root. HOME
+# stays on the nonroot path because services, volumes, and defaults live there.
+FROM ${INDIGO_LLAMA_BACKEND} AS root
+# hadolint ignore=DL3002
+USER root
+ENV HOME=/home/nonroot
+# Jupyter refuses to start as root unless this is set.
+RUN install -d -m 0755 /etc/jupyter \
+    && printf '%s\n' '{"ServerApp": {"allow_root": true}}' > /etc/jupyter/jupyter_config.json
+
+# Keep this stage last: an untargeted build must produce the nonroot image.
 FROM ${INDIGO_LLAMA_BACKEND} AS final

@@ -9,7 +9,7 @@ ifneq ($(ENV_FILE),)
 include $(ENV_FILE)
 endif
 
-.PHONY: book book-write build check check-env compose-build down down-mlx exec filesystem format help image-smoke instance lint logs mlx-model mlx-model-check mlx-model-download mlx-model-self-test mlx-setup mlx-status prepare ps push restart rm run runtime-smoke rust start stop up up-cpu up-isolated up-mlx
+.PHONY: book book-write build check check-env compose-build down down-mlx exec filesystem format help image-smoke image-smoke-root instance lint logs mlx-model mlx-model-check mlx-model-download mlx-model-self-test mlx-setup mlx-status prepare ps push restart rm run runtime-smoke rust start stop up up-cpu up-isolated up-mlx up-root
 .DEFAULT_GOAL := help
 
 ## Build the documentation.
@@ -20,15 +20,16 @@ book:
 book-write:
 	@$(MDBOOK) serve docs
 
-## Build the Indigo image.
+## Build the Indigo image and its root-user variant.
 build:
-	@docker build \
-		--build-arg NOTEBOOK_VERSION="${NOTEBOOK_VERSION}" \
-		--build-arg NOTEBOOK_DIGEST="${NOTEBOOK_DIGEST}" \
-		--build-arg INDIGO_LLAMA_BACKEND="$(INDIGO_LLAMA_BACKEND)" \
-		--build-arg INDIGO_LLAMA_BUILD_JOBS="$(INDIGO_LLAMA_BUILD_JOBS)" \
+	@docker build $(BUILD_ARGS) \
 		--tag "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}" \
 		--tag "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:latest" \
+		.
+	@docker build $(BUILD_ARGS) \
+		--target root \
+		--tag "$(ROOT_IMAGE_REF)" \
+		--tag "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:latest-root" \
 		.
 
 ## Run formatting, lint, environment, and test checks.
@@ -79,6 +80,12 @@ image-smoke:
 	@docker run --rm --entrypoint /bin/bash "$(IMAGE_REF)" \
 		-c 'test -x /healthcheck && test -x /home/linuxbrew/.linuxbrew/bin/llama-swap && command -v llama-server && command -v codegraph && command -v gortex && codegraph version && gortex version && test -r /etc/indigo/defaults/llama-swap.yaml && test -r /usr/share/doc/indigo/THIRD_PARTY_NOTICES.md'
 
+## Run smoke checks against the root-user image.
+image-smoke-root:
+	@$(MAKE) --no-print-directory image-smoke IMAGE_REF="$(ROOT_IMAGE_REF)"
+	@docker run --rm --entrypoint /bin/bash "$(ROOT_IMAGE_REF)" \
+		-c 'test "$$(id -u)" -eq 0 && test "$$HOME" = "$(INDIGO_HOME)"'
+
 ## Create a new Indigo instance environment.
 instance:
 	@./scripts/new.sh $(NAME) $(OFFSET) $(FORCE)
@@ -94,6 +101,7 @@ lint:
 	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/minimal.yaml config --quiet
 	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/cpu.yaml -f ./compose/isolated.yaml -f ./compose/minimal.yaml config --quiet
 	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/mlx.yaml config --quiet
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/root.yaml config --quiet
 
 ## Follow the Compose service logs.
 logs:
@@ -135,6 +143,8 @@ ps:
 push:
 	@docker push "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}"
 	@docker push "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:latest"
+	@docker push "$(ROOT_IMAGE_REF)"
+	@docker push "${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:latest-root"
 
 ## Restart the Compose services.
 restart:
@@ -237,6 +247,10 @@ up-mlx:
 	@./scripts/mlx-host.sh start
 	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/mlx.yaml up --no-build --detach
 
+## Start the Compose stack with the root-user image.
+up-root:
+	@$(COMPOSE) $(COMPOSE_ARGS) -f ./compose/root.yaml up --detach
+
 ENV_FILE ?=
 AWK ?= awk
 COMPOSE ?= docker compose
@@ -250,11 +264,16 @@ YAML_FILES := $(wildcard ./config/*/*.yaml) $(wildcard ./.github/workflows/*.yml
 FORMAT_FILES := ./.shellcheckrc $(SHELL_FILES) $(YAML_FILES)
 CONTAINER ?= $(INDIGO_HOSTNAME)
 IMAGE_REF ?= ${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}
+ROOT_IMAGE_REF ?= ${REGISTRY}/${REGISTRY_PROJECT}/${IMAGE}:${VERSION}-root
 INDIGO_HOME ?= /home/nonroot
 GPU ?= 1
 GPU_ARGS = $(if $(filter 0,$(GPU)),,--gpus all)
 INDIGO_LLAMA_BACKEND ?= cuda
 INDIGO_LLAMA_BUILD_JOBS ?= 2
+BUILD_ARGS = --build-arg NOTEBOOK_VERSION="${NOTEBOOK_VERSION}" \
+	--build-arg NOTEBOOK_DIGEST="${NOTEBOOK_DIGEST}" \
+	--build-arg INDIGO_LLAMA_BACKEND="$(INDIGO_LLAMA_BACKEND)" \
+	--build-arg INDIGO_LLAMA_BUILD_JOBS="$(INDIGO_LLAMA_BUILD_JOBS)"
 MLX_MODEL_REPO ?= mlx-community/gpt-oss-20b-MXFP4-Q8
 MLX_MODEL_DIR ?= $(CURDIR)/.indigo/models/$(notdir $(MLX_MODEL_REPO))
 MLX_MODEL ?= $(MLX_MODEL_DIR)

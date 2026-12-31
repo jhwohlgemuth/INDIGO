@@ -42,6 +42,10 @@ Reviewed 2026-12-22 UTC against `af5f9f1`. See the [portfolio index](index.md) a
 
 - EFF-03: Refreshed GitHub authentication, an authorized test-owned PR, and overlapping hosted PR/control runs. Admin/push permissions were verified in the prior review.
 
+## [Publish the root-user INDIGO image variant](root-image.md)
+
+- ROT-02: Owner-authorized GHCR push and an NVIDIA host
+
 ## Proposed: [Add optional Apple Silicon Uzu inference support](uzu-support.md)
 
 Uzu phases are proposal sketches, not executable prerequisites or blockers. Promotion requires a qualified Apple Silicon Mac, a usable Uzu-format checkpoint, upstream source/toolchain access, and a phase-test review of every remaining sketch.

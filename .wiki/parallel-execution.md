@@ -44,3 +44,4 @@ The next implementation handoff for each phase is its plan's `Outcome` and `Focu
 | [FLT-09](local-model-fleet.md) | planning-portfolio | FLT-08 and complete durable evidence |
 | [TST-03](runtime-ci.md) | inference-validation | Blocked — zero registered runners; approved path must be readable |
 | [EFF-03](build-and-runtime-efficiency.md) | ci-workflow | Blocked — refresh GitHub authentication, then obtain an authorized test PR and overlapping PR/control runs |
+| [ROT-02](root-image.md) | image-release | Blocked — owner-authorized GHCR push, and an NVIDIA host |

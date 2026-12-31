@@ -40,6 +40,10 @@ defaults:
   volumes. `compose/cpu.yaml` removes the NVIDIA GPU reservation. The overrides
   are composable.
 
+`compose/root.yaml` selects the opt-in `root` build target, a thin layer over the
+selected backend that runs services as UID 0, keeps `HOME` at `/home/nonroot`,
+and uses separate named state volumes. The untargeted build is always nonroot.
+
 The default modes use the same image. `INDIGO_ENABLE_INFERENCE`,
 `INDIGO_ENABLE_FILESYSTEM`, `INDIGO_ENABLE_RUST_ANALYZER`,
 `INDIGO_ENABLE_CODEGRAPH`, `INDIGO_ENABLE_GORTEX`, and
