@@ -11,6 +11,6 @@
 
 ## Implementation — Root-user image variant
 
-- Plan: [root-image.md](root-image.md); active phase: ROT-01; state: waiting on validation.
-- Verified state: `make check` and `make lint` pass on 2026-12-31. No image was built locally because the base image registry was unreachable.
-- Next action: Confirm the hosted Container workflow builds and boots the root image, then remove ROT-01 and mark ROT-02 blocked on GHCR push authorization and an NVIDIA host.
+- Plan: [root-image.md](root-image.md); active phase: none; state: blocked on ROT-02 prerequisites.
+- Verified state: [Container run 52981905309](https://github.com/jhwohlgemuth/INDIGO/actions/runs/52981905309) built and booted the CPU root image on 2026-12-31. `make check` and `make lint` pass.
+- Next action: After an owner-authorized `make push`, run ROT-02 on an NVIDIA host.

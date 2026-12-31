@@ -1,19 +1,19 @@
 ---
 type: Plan
-title: Build a root-user INDIGO image variant
-description: Produce a separately tagged image that runs as root while the nonroot image stays the default.
+title: Publish the root-user INDIGO image variant
+description: Publish the root image tags and record CUDA evidence; the build itself is implemented and tested on CPU.
 created: "2026-12-31"
 updated: "2026-12-31"
 difficulty: medium
 impact: medium
 package: [indigo]
 tags: [container-image, root, os:linux]
-status: waiting-on-validation
+status: blocked
 execution: phased
 phase_budget_hours: 5
 ---
 
-# Build a root-user INDIGO image variant
+# Publish the root-user INDIGO image variant
 
 ## Outcome
 
@@ -23,11 +23,7 @@ phase_budget_hours: 5
 
 Reviewed 2026-12-31 UTC against `0abef08`. The owner selected this scope on 2026-12-31.
 
-- Every published target ends with `USER nonroot`; `final` selects `cuda` or `cpu` through `INDIGO_LLAMA_BACKEND`.
-- Services resolve state through `HOME`, which the image does not set. Docker derives it from the user, so a plain `--user root` moves it to `/root`, away from the mounted `/home/nonroot` paths and the base image's Miniconda, Jupyter, and Verdaccio files.
-- Jupyter refuses to start as root by default. The Notebook base service passes no `--allow-root`. A local JupyterLab run confirmed that `ServerApp.allow_root` in `/etc/jupyter/jupyter_config.json` is honored alongside an explicit `--config`.
-
-The build, Compose overlay, Make targets, CI steps, contract test, and documentation are implemented. `make check` and `make lint` pass locally. The image itself is unverified until hosted CI builds and boots it.
+The `root` build target, Compose overlay, Make targets, CI steps, contract test, and documentation are implemented. [Container run 52981905309](https://github.com/jhwohlgemuth/INDIGO/actions/runs/52981905309) built the CPU variant on 2026-12-31, confirmed UID 0 with `HOME` at `/home/nonroot`, and passed the full runtime smoke test, including Jupyter health and four MCP services. The CUDA variant is unbuilt and no root tag is published.
 
 ## Boundaries and decisions
 
@@ -43,22 +39,11 @@ The default image still runs as nonroot. The root image reports UID 0, passes th
 
 # Execution phases
 
-## ROT-01 — Build and verify the root variant
-
-- Status: waiting-on-validation
-- Budget: 5 active hours maximum
-- Prerequisites: none
-- Exact write set: `Dockerfile`, `Makefile`, `compose/root.yaml`, `.github/workflows/container.yml`, `tests/root-image.sh`, `README.md`, `ARCHITECTURE.md`, `.github/CONTRIBUTING.md`
-- Primary integration lock: container-image
-- Outcome: The build emits a separately tagged root image and hosted CI boots it.
-- Focused validation: `make check`; `make lint`; hosted Container workflow running `make image-smoke-root` and `make runtime-smoke` against the root tag
-- Handoff: Record the hosted run, remove this phase, and mark ROT-02 ready.
-
 ## ROT-02 — Publish and accept the CUDA root image
 
-- Status: planned
+- Status: blocked
 - Budget: 5 active hours maximum
-- Prerequisites: ROT-01; owner-authorized GHCR push; an NVIDIA host
+- Prerequisites: owner-authorized GHCR push; an NVIDIA host
 - Exact write set: GHCR package `jhwohlgemuth/indigo` tags `<version>-root` and `latest-root`; `docs/platform-support.md`
 - Primary integration lock: image-release
 - Outcome: The release has published root tags with recorded GPU evidence.

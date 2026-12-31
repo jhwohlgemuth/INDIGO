@@ -10,7 +10,7 @@ This portfolio contains 5 executable plans and 1 proposed plan. Recommended exec
 | 2 | [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md) | Qualify a standalone inference host or three model endpoints with an INDIGO gateway | high | high |
 | 3 | [Test model serving before releasing images](runtime-ci.md) | Run manual CPU model acceptance | high | medium |
 | 4 | [Verify hosted PR supersession cancellation](build-and-runtime-efficiency.md) | Observe PR cancellation while push/manual work continues | medium | medium |
-| 5 | [Build a root-user INDIGO image variant](root-image.md) | Verify the root image in hosted CI, then publish it | medium | medium |
+| 5 | [Publish the root-user INDIGO image variant](root-image.md) | Publish root tags with CUDA evidence | medium | medium |
 | 6 | [Add optional Apple Silicon Uzu inference support](uzu-support.md) | Proposed: qualify and integrate a pinned native Uzu service | medium | high |
 
 ## Portfolio currency review
@@ -37,7 +37,7 @@ On 2026-12-22 the owner made the Rust helper the portfolio's top priority becaus
 | **2** | [Use local models on one or three ARM64 GPU hosts](local-model-fleet.md) | SGL-01 — qualify one accessible inference host | single-host-runtime |
 | **3** | [Test model serving before releasing images](runtime-ci.md) | TST-03 — blocked on a registered Linux ARM64 runner and readable fixture | inference-validation |
 | 4 | [Verify hosted PR supersession cancellation](build-and-runtime-efficiency.md) | EFF-03 — blocked on refreshed GitHub authentication and an authorized overlapping-run exercise | ci-workflow |
-| 5 | [Build a root-user INDIGO image variant](root-image.md) | ROT-01 — build and verify the root variant | container-image |
+| 5 | [Publish the root-user INDIGO image variant](root-image.md) | ROT-02 — blocked on an authorized GHCR push and an NVIDIA host | image-release |
 
 ## Execution and blockers
 
@@ -46,7 +46,7 @@ On 2026-12-22 the owner made the Rust helper the portfolio's top priority becaus
 - TST-03 awaits Linux ARM64 runner registration, Docker, and the approved artifact at the workflow-selected path.
 - EFF-03 awaits refreshed GitHub authentication and authorization for an overlapping test-PR/control-run exercise. Admin/push permissions were verified in the prior review.
 - Preserve the independent one-computer path SGL-01 through SGL-03 and the three-host expansion. Their matching host write sets and shared documentation require serialization even when primary locks differ.
-- ROT-01 is implemented and awaits the hosted Container workflow. ROT-02 awaits ROT-01, an owner-authorized GHCR push, and an NVIDIA host.
+- ROT-02 awaits an owner-authorized GHCR push, and an NVIDIA host.
 - Uzu is proposed, not blocked executable work. Its UZU-01 sketch identifies the Mac, checkpoint, and source/toolchain evidence required before promotion.
 
 ## Navigation

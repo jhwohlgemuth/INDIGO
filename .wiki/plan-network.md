@@ -42,10 +42,9 @@ Reviewed 2026-12-22 UTC against `af5f9f1`. See the [portfolio index](index.md) a
 
 - EFF-03: Refreshed GitHub authentication, an authorized test-owned PR, and overlapping hosted PR/control runs. Admin/push permissions were verified in the prior review.
 
-## [Build a root-user INDIGO image variant](root-image.md)
+## [Publish the root-user INDIGO image variant](root-image.md)
 
-- ROT-01: No phase prerequisite
-- ROT-02: ROT-01; owner-authorized GHCR push and an NVIDIA host
+- ROT-02: Owner-authorized GHCR push and an NVIDIA host
 
 ## Proposed: [Add optional Apple Silicon Uzu inference support](uzu-support.md)
 
