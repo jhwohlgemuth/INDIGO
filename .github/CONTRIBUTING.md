@@ -62,6 +62,14 @@ make build
 make image-smoke
 ```
 
+`make build` also builds the root-user variant. After changing the `root` stage
+or a service, check it too:
+
+```shell
+make image-smoke-root
+make runtime-smoke IMAGE_REF=ghcr.io/jhwohlgemuth/indigo:VERSION-root
+```
+
 ```shell
 docker build --target cpu --tag indigo:cpu .
 make image-smoke IMAGE_REF=indigo:cpu

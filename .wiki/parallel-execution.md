@@ -44,5 +44,5 @@ The next implementation handoff for each phase is its plan's `Outcome` and `Focu
 | [FLT-09](local-model-fleet.md) | planning-portfolio | FLT-08 and complete durable evidence |
 | [TST-03](runtime-ci.md) | inference-validation | Blocked — zero registered runners; approved path must be readable |
 | [EFF-03](build-and-runtime-efficiency.md) | ci-workflow | Blocked — refresh GitHub authentication, then obtain an authorized test PR and overlapping PR/control runs |
-| [ROT-01](root-image.md) | container-image | Ready; serialize Dockerfile, Makefile, CI, and README writes with other lanes |
+| [ROT-01](root-image.md) | container-image | Waiting on hosted Container validation; implementation is complete |
 | [ROT-02](root-image.md) | image-release | ROT-01, owner-authorized GHCR push, and an NVIDIA host |

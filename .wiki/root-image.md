@@ -8,7 +8,7 @@ difficulty: medium
 impact: medium
 package: [indigo]
 tags: [container-image, root, os:linux]
-status: ready
+status: waiting-on-validation
 execution: phased
 phase_budget_hours: 5
 ---
@@ -27,12 +27,14 @@ Reviewed 2026-12-31 UTC against `0abef08`. The owner selected this scope on 2026
 - Services resolve state through `HOME`, which the image does not set. Docker derives it from the user, so a plain `--user root` moves it to `/root`, away from the mounted `/home/nonroot` paths and the base image's Miniconda, Jupyter, and Verdaccio files.
 - Jupyter refuses to start as root by default. The Notebook base service passes no `--allow-root`. A local JupyterLab run confirmed that `ServerApp.allow_root` in `/etc/jupyter/jupyter_config.json` is honored alongside an explicit `--config`.
 
+The build, Compose overlay, Make targets, CI steps, contract test, and documentation are implemented. `make check` and `make lint` pass locally. The image itself is unverified until hosted CI builds and boots it.
+
 ## Boundaries and decisions
 
 - Add one thin `root` stage on top of the selected backend. Do not duplicate the build or change the nonroot stages.
 - Keep `/home/nonroot` as `HOME`, so volumes, defaults, and health checks keep one path contract.
 - Use a `-root` tag suffix, matching the existing `-cpu` suffix.
-- Provide an opt-in Compose overlay with its own project name, so root-owned files do not enter the nonroot instance's named volumes.
+- Provide an opt-in Compose overlay that mounts separate `root-*` named volumes, so root-owned files do not enter the nonroot instance's state.
 - Do not add privileges, capabilities, or wider port publishing.
 
 ## Acceptance criteria
@@ -43,7 +45,7 @@ The default image still runs as nonroot. The root image reports UID 0, passes th
 
 ## ROT-01 — Build and verify the root variant
 
-- Status: ready
+- Status: waiting-on-validation
 - Budget: 5 active hours maximum
 - Prerequisites: none
 - Exact write set: `Dockerfile`, `Makefile`, `compose/root.yaml`, `.github/workflows/container.yml`, `tests/root-image.sh`, `README.md`, `ARCHITECTURE.md`, `.github/CONTRIBUTING.md`

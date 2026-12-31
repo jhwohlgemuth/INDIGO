@@ -1,0 +1,25 @@
+---
+# Build and run the root-user image without replacing the default image tag.
+# State volumes are separate because files written by root are not writable by
+# the nonroot image. Host bind mounts stay shared; add compose/isolated.yaml to
+# avoid root-owned files on the host.
+services:
+  indigo:
+    image: "${REGISTRY:?}/${REGISTRY_PROJECT:?}/${IMAGE:?}:${VERSION:?}-root"
+    build:
+      target: root
+    volumes:
+      - root-opencode-config:/home/nonroot/.config/opencode
+      - root-opencode-data:/home/nonroot/.local/share/opencode
+      - root-codex:/home/nonroot/.codex
+      - root-pinokio:/home/nonroot/.pinokio
+      - root-gortex:/home/nonroot/.gortex
+      - root-cargo-cache:/home/nonroot/.cargo
+
+volumes:
+  root-opencode-config:
+  root-opencode-data:
+  root-codex:
+  root-pinokio:
+  root-gortex:
+  root-cargo-cache:

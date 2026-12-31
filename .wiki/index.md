@@ -46,7 +46,7 @@ On 2026-12-22 the owner made the Rust helper the portfolio's top priority becaus
 - TST-03 awaits Linux ARM64 runner registration, Docker, and the approved artifact at the workflow-selected path.
 - EFF-03 awaits refreshed GitHub authentication and authorization for an overlapping test-PR/control-run exercise. Admin/push permissions were verified in the prior review.
 - Preserve the independent one-computer path SGL-01 through SGL-03 and the three-host expansion. Their matching host write sets and shared documentation require serialization even when primary locks differ.
-- ROT-01 has no external prerequisite. ROT-02 awaits ROT-01, an owner-authorized GHCR push, and an NVIDIA host.
+- ROT-01 is implemented and awaits the hosted Container workflow. ROT-02 awaits ROT-01, an owner-authorized GHCR push, and an NVIDIA host.
 - Uzu is proposed, not blocked executable work. Its UZU-01 sketch identifies the Mac, checkpoint, and source/toolchain evidence required before promotion.
 
 ## Navigation
